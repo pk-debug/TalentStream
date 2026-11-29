@@ -2,6 +2,7 @@ package com.pawan.hirejetpack.data
 
 import com.pawan.hirejetpack.data.local.ApplicationDao
 import com.pawan.hirejetpack.data.local.ApplicationEntity
+import com.pawan.hirejetpack.data.local.ApplicationStage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -9,8 +10,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * [RoomApplicationRepository] — disk-backed implementation of [ApplicationRepository]
- * using Room SQLite. Replaces simulated in-memory state with true persistence
- * and realistic suspend network-to-disk application pipeline.
+ * using Room SQLite. Persists both application submission and CRM stage across process death.
  */
 class RoomApplicationRepository(
     private val dao: ApplicationDao
@@ -19,16 +19,23 @@ class RoomApplicationRepository(
     override val appliedJobIds: Flow<Set<String>> =
         dao.getAll().map { list -> list.map { it.jobId }.toSet() }
 
+    override val applicationStages: Flow<Map<String, ApplicationStage>> =
+        dao.getAll().map { list ->
+            list.associate { it.jobId to ApplicationStage.fromString(it.stage) }
+        }
+
     override suspend fun applyToJob(jobId: String): Result<Unit> {
         return try {
-            // Simulated network latency for backend submission
-            delay(800.milliseconds)
-            // Persist to local SQLite database so applications survive process death
-            dao.insert(ApplicationEntity(jobId = jobId))
+            delay(600.milliseconds)
+            dao.insert(ApplicationEntity(jobId = jobId, stage = ApplicationStage.SUBMITTED.name))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    override suspend fun advanceStage(jobId: String, nextStage: ApplicationStage) {
+        dao.updateStage(jobId, nextStage.name)
     }
 
     override suspend fun isApplied(jobId: String): Boolean {

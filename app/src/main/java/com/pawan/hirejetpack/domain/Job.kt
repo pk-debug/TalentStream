@@ -3,10 +3,8 @@ package com.pawan.hirejetpack.domain
 /**
  * [Job] Data Model.
  *
- * Noob note: this is just a plain data holder for one job listing.
- * Staff note: keeping this a pure `data class` with no Android imports means
- * it can live in a `domain`/`core-model` module later without dragging
- * framework dependencies with it (see multi-module dependency rules).
+ * Pure `data class` with no Android imports so it can live in a `:core:model`
+ * module without dragging framework dependencies with it.
  */
 data class Job(
     val id: String,
@@ -14,5 +12,9 @@ data class Job(
     val company: String,
     val location: String,
     val salary: String,
-    val tags: List<String>
+    val tags: List<String>,
+    val domain: String = "Technology",
+    val experienceRange: String = "3 - 6 years",
+    val description: String = "",
+    val interviewPrepTopics: List<String> = emptyList()
 )

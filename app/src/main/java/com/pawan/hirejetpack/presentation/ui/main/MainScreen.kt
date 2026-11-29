@@ -9,12 +9,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pawan.hirejetpack.presentation.rememberAppViewModelFactory
+import com.pawan.hirejetpack.presentation.state.AiCopilotViewModel
 import com.pawan.hirejetpack.presentation.state.ApplicationsViewModel
 import com.pawan.hirejetpack.presentation.state.HomeViewModel
 import com.pawan.hirejetpack.presentation.state.LoginUiState
 import com.pawan.hirejetpack.presentation.state.LoginViewModel
 import com.pawan.hirejetpack.presentation.state.SavedJobsViewModel
 import com.pawan.hirejetpack.presentation.ui.applications.ApplicationsScreen
+import com.pawan.hirejetpack.presentation.ui.copilot.AiCopilotScreen
 import com.pawan.hirejetpack.presentation.ui.home.AppDrawerContent
 import com.pawan.hirejetpack.presentation.ui.home.HomeScreenContent
 import com.pawan.hirejetpack.presentation.ui.profile.ProfileScreenContent
@@ -37,6 +39,7 @@ fun MainScreen(
 ) {
     val factory = rememberAppViewModelFactory()
     val homeViewModel: HomeViewModel = viewModel(factory = factory)
+    val copilotViewModel: AiCopilotViewModel = viewModel(factory = factory)
     val savedJobsViewModel: SavedJobsViewModel = viewModel(factory = factory)
     val applicationsViewModel: ApplicationsViewModel = viewModel(factory = factory)
 
@@ -93,6 +96,10 @@ fun MainScreen(
                     BottomNavItem.Home -> HomeScreenContent(
                         viewModel = homeViewModel,
                         onJobClick = onJobClick
+                    )
+
+                    BottomNavItem.Copilot -> AiCopilotScreen(
+                        viewModel = copilotViewModel
                     )
 
                     BottomNavItem.Saved -> SavedJobsScreen(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Logout
@@ -73,6 +74,12 @@ fun AppDrawerContent(
                 label = { Text("Home / Job Feed") },
                 selected = selectedTab == BottomNavItem.Home,
                 onClick = { onTabSelected(BottomNavItem.Home) }
+            )
+            NavigationDrawerItem(
+                icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                label = { Text("AI Copilot (MCP + RAG)") },
+                selected = selectedTab == BottomNavItem.Copilot,
+                onClick = { onTabSelected(BottomNavItem.Copilot) }
             )
             NavigationDrawerItem(
                 icon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },

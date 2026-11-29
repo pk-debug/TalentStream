@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package com.pawan.hirejetpack.presentation.ui.home
 
 import androidx.compose.foundation.background
@@ -11,24 +13,28 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pawan.hirejetpack.domain.Job
+import com.pawan.hirejetpack.domain.UserProfile
+import com.pawan.hirejetpack.domain.usecase.CalculateSkillMatchUseCase
 
 /**
- * [JobCard] — one row in the job feed.
- *
- * Staff note: this takes a plain [Job] and a simple `onClick` lambda — no
- * ViewModel reference, no NavController import, no knowledge of *where*
- * tapping it leads. That decision belongs to the caller (HomeScreen).
- * Keeping leaf UI components dumb like this is what makes them trivial to
- * preview and unit-test in isolation.
+ * [JobCard] — one row in the job feed with Skill Match % badge and wrapping skill chips.
  */
 @Composable
 fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClick: () -> Unit) {
+    val skillMatch = remember(job.id) {
+        CalculateSkillMatchUseCase().invoke(
+            candidateSkills = UserProfile("", "", "").skills,
+            job = job
+        )
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -54,7 +60,19 @@ fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClic
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(job.title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                    Text(job.company, style = MaterialTheme.typography.bodyMedium)
+                    Text("${job.company} • ${job.domain}", style = MaterialTheme.typography.bodySmall)
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "${skillMatch.matchPercent}% Fit",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
                 IconButton(onClick = onBookmarkClick) {
                     Icon(
@@ -86,7 +104,10 @@ fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClic
 
             if (job.tags.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     job.tags.forEach { tag ->
                         AssistChip(onClick = {}, label = { Text(tag, style = MaterialTheme.typography.labelSmall) })
                     }

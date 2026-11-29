@@ -8,8 +8,10 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pawan.hirejetpack.HireJetpackApp
+import com.pawan.hirejetpack.ai.agent.AgentOrchestrator
 import com.pawan.hirejetpack.data.ApplicationRepository
 import com.pawan.hirejetpack.data.BookmarkRepository
+import com.pawan.hirejetpack.presentation.state.AiCopilotViewModel
 import com.pawan.hirejetpack.presentation.state.ApplicationsViewModel
 import com.pawan.hirejetpack.presentation.state.HomeViewModel
 import com.pawan.hirejetpack.presentation.state.JobDetailViewModel
@@ -21,12 +23,14 @@ import com.pawan.hirejetpack.presentation.state.SavedJobsViewModel
  */
 fun appViewModelFactory(
     bookmarkRepository: BookmarkRepository,
-    applicationRepository: ApplicationRepository
+    applicationRepository: ApplicationRepository,
+    agentOrchestrator: AgentOrchestrator
 ): ViewModelProvider.Factory =
     viewModelFactory {
         initializer { HomeViewModel(bookmarkRepository) }
         initializer { SavedJobsViewModel(bookmarkRepository) }
         initializer { ApplicationsViewModel(bookmarkRepository, applicationRepository) }
+        initializer { AiCopilotViewModel(agentOrchestrator) }
         initializer {
             val savedStateHandle = this.createSavedStateHandle()
             JobDetailViewModel(
@@ -46,8 +50,9 @@ fun rememberAppViewModelFactory(): ViewModelProvider.Factory {
     val appContainer = (context.applicationContext as HireJetpackApp).appContainer
     val bookmarkRepository = appContainer.bookmarkRepository
     val applicationRepository = appContainer.applicationRepository
+    val agentOrchestrator = appContainer.agentOrchestrator
 
-    return remember(bookmarkRepository, applicationRepository) {
-        appViewModelFactory(bookmarkRepository, applicationRepository)
+    return remember(bookmarkRepository, applicationRepository, agentOrchestrator) {
+        appViewModelFactory(bookmarkRepository, applicationRepository, agentOrchestrator)
     }
 }

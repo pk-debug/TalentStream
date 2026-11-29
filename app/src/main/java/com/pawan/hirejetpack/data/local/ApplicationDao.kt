@@ -7,7 +7,7 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 /**
- * [ApplicationDao] — Room Data Access Object for job applications.
+ * [ApplicationDao] — Room Data Access Object for job applications & stages.
  */
 @Dao
 interface ApplicationDao {
@@ -20,6 +20,9 @@ interface ApplicationDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: ApplicationEntity)
+
+    @Query("UPDATE applications SET stage = :stage WHERE jobId = :jobId")
+    suspend fun updateStage(jobId: String, stage: String)
 
     @Query("DELETE FROM applications WHERE jobId = :jobId")
     suspend fun delete(jobId: String)

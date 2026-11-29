@@ -1,37 +1,146 @@
 package com.pawan.hirejetpack.data
 
+import com.pawan.hirejetpack.data.remote.JobApiService
+import com.pawan.hirejetpack.data.remote.NetworkClient
 import com.pawan.hirejetpack.domain.Job
 
 /**
  * [JobRepository] — abstraction for fetching job listings.
- * Enables seamlessly swapping local mock data with a real Retrofit REST API.
+ * Supports Retrofit remote API with offline-first local fallback.
  */
 interface JobRepository {
     fun getJobs(): List<Job>
     fun getJobById(id: String): Job?
+    suspend fun syncJobsFromNetwork(): Result<List<Job>> = Result.success(getJobs())
 
     companion object : JobRepository {
         private val defaultImpl = DefaultJobRepository()
 
         override fun getJobs(): List<Job> = defaultImpl.getJobs()
         override fun getJobById(id: String): Job? = defaultImpl.getJobById(id)
+        override suspend fun syncJobsFromNetwork(): Result<List<Job>> = defaultImpl.syncJobsFromNetwork()
     }
 }
 
 /**
- * [DefaultJobRepository] — provides job data, structured ready for Retrofit API service.
+ * [DefaultJobRepository] — offline-first repository backed by Retrofit [JobApiService]
+ * with deterministic local fallback data for instant cold start and offline reliability.
  */
-class DefaultJobRepository : JobRepository {
+class DefaultJobRepository(
+    private val apiService: JobApiService? = null
+) : JobRepository {
 
-    private val sampleJobs = listOf(
-        Job("1", "Android Engineer", "Zenith Labs", "Bengaluru", "₹18–28 LPA", listOf("Kotlin", "Compose")),
-        Job("2", "Staff Mobile Engineer", "Northwind", "Remote", "₹40–55 LPA", listOf("KMP", "Architecture")),
-        Job("3", "Kotlin Multiplatform Dev", "OrbitPay", "Hyderabad", "₹22–32 LPA", listOf("KMP", "iOS")),
-        Job("4", "Senior Android Developer", "Trailhead", "Pune", "₹25–35 LPA", listOf("Coroutines", "Hilt")),
-        Job("5", "Android Team Lead", "Vertex", "Remote", "₹45–60 LPA", listOf("Leadership", "Compose")),
+    private val localJobs = mutableListOf(
+        Job(
+            id = "6",
+            title = "Staff Engineer, Mobile Android",
+            company = "Nagarro",
+            location = "Bengaluru (In office)",
+            salary = "Not Disclosed",
+            tags = listOf("Kotlin", "Compose", "Clean Architecture", "Generative AI", "MCP", "BFSI"),
+            domain = "Banking / BFSI & Digital Engineering",
+            experienceRange = "5 - 8 years",
+            description = "Lead mobile product engineering at scale across BFSI & AI-native apps. Build Clean Architecture Compose apps, integrate LLM streaming APIs, MCP servers/clients, RAG vector search, and Mentor teams with JUnit/MockK & CI/CD.",
+            interviewPrepTopics = listOf(
+                "MCP JSON-RPC 2.0 (tools/list, tools/call) & Agentic Workflows on Android",
+                "LLM SSE Streaming via OkHttp + Kotlin Flow & RAG Cosine Similarity",
+                "BFSI Security: Header Redaction, Keystore, ProGuard/R8 & Offline-First Room",
+                "Staff Engineering: Multi-module architecture, WBS estimation & code reviews"
+            )
+        ),
+        Job(
+            id = "1",
+            title = "Android Engineer",
+            company = "Zenith Labs",
+            location = "Bengaluru",
+            salary = "₹18–28 LPA",
+            tags = listOf("Kotlin", "Compose", "Coroutines"),
+            domain = "FinTech / Payments",
+            experienceRange = "3 - 5 years",
+            description = "Build high-reliability consumer payment flows in Jetpack Compose with offline-first Room caching.",
+            interviewPrepTopics = listOf(
+                "Compose recomposition stability & remember/derivedStateOf",
+                "Coroutines structured concurrency & exception handling"
+            )
+        ),
+        Job(
+            id = "2",
+            title = "Staff Mobile Engineer",
+            company = "Northwind",
+            location = "Remote",
+            salary = "₹40–55 LPA",
+            tags = listOf("KMP", "Clean Architecture", "Compose"),
+            domain = "Enterprise SaaS",
+            experienceRange = "6 - 10 years",
+            description = "Architect Kotlin Multiplatform shared domain/networking modules across Android and iOS.",
+            interviewPrepTopics = listOf(
+                "KMP expect/actual patterns & shared Ktor/SQLDelight",
+                "Modularization boundaries & Gradle convention plugins"
+            )
+        ),
+        Job(
+            id = "3",
+            title = "Kotlin Multiplatform Dev",
+            company = "OrbitPay",
+            location = "Hyderabad",
+            salary = "₹22–32 LPA",
+            tags = listOf("KMP", "iOS", "REST APIs"),
+            domain = "Banking / BFSI",
+            experienceRange = "3 - 6 years",
+            description = "Develop cross-platform BFSI wallet SDKs with strict PCI-DSS security standards.",
+            interviewPrepTopics = listOf(
+                "Certificate pinning & secure token storage",
+                "StateFlow consumption on SwiftUI via SKIE/KMP-NativeCoroutines"
+            )
+        ),
+        Job(
+            id = "4",
+            title = "Senior Android Developer",
+            company = "Trailhead",
+            location = "Pune",
+            salary = "₹25–35 LPA",
+            tags = listOf("Coroutines", "Hilt", "Room", "MockK"),
+            domain = "Developer Tools",
+            experienceRange = "4 - 7 years",
+            description = "Own core sync engine, Room migrations, and automated Espresso/Compose UI test suites.",
+            interviewPrepTopics = listOf(
+                "Room schema migrations & Flow table invalidation",
+                "Testing Flows with Turbine & MockK"
+            )
+        ),
+        Job(
+            id = "5",
+            title = "Android Team Lead",
+            company = "Vertex",
+            location = "Remote",
+            salary = "₹45–60 LPA",
+            tags = listOf("Leadership", "Compose", "CI/CD", "Generative AI"),
+            domain = "AI Productivity",
+            experienceRange = "7 - 10 years",
+            description = "Lead a squad of 8 mobile engineers shipping AI-assisted workflows and automated GitHub Actions pipelines.",
+            interviewPrepTopics = listOf(
+                "Baseline Profiles, R8 shrinking & cold-start profiling",
+                "Streaming AI UX & graceful offline degradation"
+            )
+        )
     )
 
-    override fun getJobs(): List<Job> = sampleJobs
+    override fun getJobs(): List<Job> = localJobs.toList()
 
-    override fun getJobById(id: String): Job? = sampleJobs.find { it.id == id }
+    override fun getJobById(id: String): Job? = localJobs.find { it.id == id }
+
+    override suspend fun syncJobsFromNetwork(): Result<List<Job>> {
+        val service = apiService ?: NetworkClient.createJobApiService()
+        return try {
+            val remoteJobs = service.fetchJobs().map { it.toDomain() }
+            if (remoteJobs.isNotEmpty()) {
+                localJobs.clear()
+                localJobs.addAll(remoteJobs)
+            }
+            Result.success(localJobs.toList())
+        } catch (e: Exception) {
+            // Graceful offline fallback: retain cached local catalog
+            Result.failure(e)
+        }
+    }
 }

@@ -3,6 +3,7 @@ package com.pawan.hirejetpack.presentation.ui.main
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -20,7 +21,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
  */
 enum class BottomNavItem(val title: String, val icon: ImageVector) {
     Home("Job Feed", Icons.Filled.Home),
+    Copilot("AI Copilot", Icons.Filled.AutoAwesome),
     Saved("Saved", Icons.Filled.Bookmark),
-    Applications("Applications", Icons.Filled.Assignment),
+    Applications("Applied", Icons.Filled.Assignment),
     Profile("Profile", Icons.Filled.AccountCircle)
 }
