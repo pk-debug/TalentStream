@@ -2,7 +2,7 @@
 
 ![TalentStream UI Preview](screenshots/talentstream_ui_preview.png)
 
-A modern, production-ready Android application built with **Jetpack Compose**, implementing **Clean Architecture**, **MVVM**, and **OOP principles**. The app features a **Job Listing Feed** with skill filter chips, a slide-out **Navigation Drawer**, a persistent **Saved Jobs** & **Applications** tracker backed by **Room SQLite**, a **Job Detail Screen** with an asynchronous application flow, and a redesigned **Profile Screen** with dark mode support — all connected via **type-safe navigation**.
+A sample Android application built with **Jetpack Compose**, demonstrating **Clean Architecture**, **MVVM**, and modern Android practices. It includes a **Job Listing Feed**, persistent **Saved Jobs** and **Applications** backed by **Room SQLite**, a **Job Detail Screen** with an asynchronous application flow, and a **Profile Screen** with dark mode support — connected through type-safe navigation.
 
 ---
 
@@ -40,11 +40,57 @@ Open the **AI Copilot** destination and try prompts such as:
 - `Show my saved jobs`
 - `Check my application status`
 
-The default local agent works without a network connection or API key. It discovers the in-process MCP tools, executes the matching tool, retrieves relevant local RAG chunks, and streams a deterministic response into the chat. The Nagarro job detail page also provides its experience range, skill match, and curated interview topics.
+The default local agent works without a network connection or API key. It discovers the in-process MCP tools, dispatches a tool based on the prompt, retrieves relevant local RAG chunks, and streams a deterministic response into the chat. The Nagarro job detail page also provides its experience range, skill match, and curated interview topics.
 
-For live generation, open Copilot settings and select Gemini or OpenAI, then provide your own API key. Keys are held in the current ViewModel only (not written to Room or preferences), and the Gemini key is sent in a redacted HTTP header. Live model usage may incur provider charges. The RAG engine is a small on-device feature-hashing demo rather than a production embedding model/vector database.
+For live generation, open Copilot settings and select Gemini or OpenAI, then provide your own API key and model. The settings dialog suggests `gemini-2.5-flash` and `gpt-4o-mini`. Keys are held in the current ViewModel only (not written to Room or preferences); Gemini keys use the `x-goog-api-key` header and OpenAI keys use a bearer header. Live model usage may incur provider charges. No Claude/Anthropic provider is currently implemented.
 
 The Retrofit `JobApiService` and repository sync seam are included for backend integration; the app currently boots from its local sample job catalog because this repository does not include a configured production jobs API.
+
+### Requirement-to-code map and implementation boundaries
+
+| Interview topic | Project implementation |
+| --- | --- |
+| Git and modern development practices | GitHub Actions runs Android unit tests and debug source compilation on pushes and pull requests. Follow the branch, review, test, and commit workflow below. |
+| LLM / Generative AI API | `LlmStreamingClient` calls Gemini and OpenAI chat APIs; the app also has an offline local-agent mode. |
+| MCP client, server, and tools | `McpClient`, `TalentStreamMcpServer`, and `McpProtocol` implement JSON-RPC request/response models, `initialize`, `tools/list`, and `tools/call`. Tools cover job search, saved/applied jobs, skill-gap analysis, and applying to a job. |
+| Agentic workflow | `AgentOrchestrator` discovers MCP tools, routes the prompt to a matching tool, retrieves RAG context, and streams a grounded response. The current tool selection is deterministic keyword routing; it is a demonstrator, not an autonomous multi-step planner or an LLM-native function-calling loop. |
+| Streaming and conversational UI | Gemini/OpenAI SSE deltas and local word deltas are emitted as Kotlin `Flow`; `AiCopilotViewModel` accumulates them into observable chat state for Compose. Live providers receive up to the last 12 completed chat messages as conversation context. The offline local agent currently uses the latest prompt only. |
+| RAG, embeddings, and AI search | `VectorSearchEngine` indexes sample jobs and curated notes in memory. It creates 128-dimensional, L2-normalized signed feature-hash vectors (word tokens plus character trigrams) and ranks them with cosine similarity. This is an educational embedding/search implementation, not a neural embedding model or persistent vector database. |
+
+**MCP boundary:** this project hosts its MCP server in-process and uses an in-process transport. It demonstrates tool discovery and invocation, but does not expose a network/stdio server for third-party MCP clients and does not implement the full MCP resource/prompt surface.
+
+### Git and CI workflow
+
+Use a short-lived feature branch and keep commits focused:
+
+```bash
+git switch -c feat/short-description
+# Make one cohesive change
+./gradlew :app:testDebugUnitTest :app:compileDebugSources
+git diff --check
+git status --short
+git add path/to/changed/files
+git commit -m "Describe the change"
+git push -u origin feat/short-description
+```
+
+Open a pull request against `main`, describe behavior and validation, and review the diff before merging. Avoid committing API keys, signing material, local SDK configuration, and generated Flutter/Gradle files. The [Android CI workflow](.github/workflows/android-ci.yml) runs unit tests and debug source compilation for pushes and pull requests targeting `main`.
+
+### AI verification and demo setup
+
+1. In the app, open **AI Copilot** and try a local prompt first; this needs no API key.
+2. To exercise a live provider, open the settings icon, choose Gemini or OpenAI, enter a provider-issued key, and save. Use the provider's allowed model name if the suggested model is unavailable to your account.
+3. Check the visible MCP tool trace and RAG source labels, then compare the streamed response with the matching job detail or saved/application data.
+4. Do not commit provider keys. They are in-memory demo configuration and are discarded when the ViewModel/app process is recreated.
+
+The Flutter analytics module is part of the Android build. Generate its local Android integration files before running Gradle on a fresh checkout:
+
+```bash
+cd flutter_analytics_module
+flutter pub get
+cd ..
+./gradlew :app:testDebugUnitTest :app:compileDebugSources
+```
 
 ---
 
@@ -75,6 +121,11 @@ MainScreen Shell (TopAppBar with Drawer Hamburger + Bottom Navigation)
 ```text
 com.pawan.hirejetpack/
 │
+├── ai/
+│   ├── agent/AgentOrchestrator.kt          # MCP + RAG + response streaming workflow
+│   ├── mcp/                                # In-process MCP protocol, client, server, transport
+│   └── rag/VectorSearchEngine.kt           # Local feature-hash retrieval
+│
 ├── domain/                                 # Pure business logic & models — no Android framework imports
 │   ├── UserProfile.kt                      # Logged-in user's profile entity
 │   ├── Job.kt                              # Job listing entity
@@ -86,13 +137,14 @@ com.pawan.hirejetpack/
 │
 ├── data/                                   # Data layer: Repositories & Data Sources
 │   ├── JobRepository.kt                    # JobRepository interface + DefaultJobRepository
+│   ├── remote/                             # Retrofit REST contract and LLM SSE clients
 │   ├── Bookmarkrepository.kt               # BookmarkRepository interface
 │   ├── RoomBookmarkRepository.kt           # Room-backed implementation of BookmarkRepository
 │   ├── ApplicationRepository.kt            # ApplicationRepository interface
 │   ├── RoomApplicationRepository.kt        # Room-backed implementation of ApplicationRepository
 │   ├── ThemeRepository.kt                  # App theme state holder
 │   └── local/                              # Room SQLite Database
-│       ├── AppdataBase.kt                  # RoomDatabase configuration (v2, Bookmarks + Applications)
+│       ├── AppdataBase.kt                  # RoomDatabase configuration (v3, Bookmarks + Applications)
 │       ├── BookmarkEntity.kt               # Room entity for bookmarks
 │       ├── BookmarkDao.kt                  # Room DAO for bookmarks
 │       ├── ApplicationEntity.kt            # Room entity for applications
@@ -108,6 +160,7 @@ com.pawan.hirejetpack/
 │   │   └── AppNavigation.kt                # NavHost graph definition
 │   ├── state/                              # ViewModels & reactive UI States
 │   │   ├── LoginViewModel.kt & LoginUiState.kt
+│   │   ├── AiCopilotViewModel.kt           # Streaming chat state and agent events
 │   │   ├── HomeViewModel.kt & HomeUiState.kt
 │   │   ├── SavedJobsViewModel.kt & SavedJobsUiState.kt
 │   │   ├── ApplicationsViewModel.kt & ApplicationsUiState.kt
@@ -121,6 +174,7 @@ com.pawan.hirejetpack/
 │       │   ├── AppDrawerContent.kt         # Navigation drawer panel
 │       │   └── JobCard.kt                  # Individual job listing item
 │       ├── jobdetail/JobDetailScreen.kt    # Detail view with apply button
+│       ├── copilot/AiCopilotScreen.kt      # Conversational MCP/RAG UI
 │       ├── savedjobs/SavedJobsScreen.kt    # Saved jobs list
 │       ├── applications/ApplicationsScreen.kt # Applied jobs list
 │       ├── profile/ProfileScreen.kt        # Profile with theme toggle & analytics trigger

@@ -4,6 +4,7 @@ import com.pawan.hirejetpack.ai.mcp.McpClient
 import com.pawan.hirejetpack.ai.rag.SearchHit
 import com.pawan.hirejetpack.ai.rag.VectorSearchEngine
 import com.pawan.hirejetpack.data.remote.LlmConfig
+import com.pawan.hirejetpack.data.remote.LlmConversationMessage
 import com.pawan.hirejetpack.data.remote.LlmProvider
 import com.pawan.hirejetpack.data.remote.LlmStreamingClient
 import kotlinx.coroutines.delay
@@ -44,7 +45,11 @@ class AgentOrchestrator(
     private val llmStreamingClient: LlmStreamingClient = LlmStreamingClient()
 ) {
 
-    fun run(userQuery: String, config: LlmConfig): Flow<AgentEvent> = flow {
+    fun run(
+        userQuery: String,
+        config: LlmConfig,
+        conversationHistory: List<LlmConversationMessage> = emptyList()
+    ): Flow<AgentEvent> = flow {
         emit(AgentEvent.Status("Initializing MCP session & discovering tools..."))
         val tools = mcpClient.listTools()
         emit(AgentEvent.ToolsDiscovered(tools.map { it.name }))
@@ -94,7 +99,8 @@ class AgentOrchestrator(
             llmStreamingClient.streamCompletion(
                 config = config,
                 systemPrompt = systemPrompt,
-                userPrompt = userQuery
+                userPrompt = userQuery,
+                conversationHistory = conversationHistory
             ).collect { delta ->
                 emit(AgentEvent.TokenDelta(delta))
             }

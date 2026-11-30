@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.pawan.hirejetpack.ai.agent.AgentEvent
 import com.pawan.hirejetpack.ai.agent.AgentOrchestrator
 import com.pawan.hirejetpack.data.remote.LlmConfig
+import com.pawan.hirejetpack.data.remote.LlmConversationMessage
+import com.pawan.hirejetpack.data.remote.LlmMessageRole
 import com.pawan.hirejetpack.data.remote.LlmProvider
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +75,15 @@ class AiCopilotViewModel(
             text = "",
             isStreaming = true
         )
+        val conversationHistory = _uiState.value.messages
+            .filter { !it.isStreaming && it.text.isNotBlank() && it.id != "welcome" }
+            .takeLast(12)
+            .map { message ->
+                LlmConversationMessage(
+                    role = if (message.isUser) LlmMessageRole.USER else LlmMessageRole.ASSISTANT,
+                    content = message.text
+                )
+            }
 
         _uiState.update {
             it.copy(
@@ -84,7 +95,11 @@ class AiCopilotViewModel(
 
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
-            agentOrchestrator.run(trimmed, _uiState.value.llmConfig).collect { event ->
+            agentOrchestrator.run(
+                userQuery = trimmed,
+                config = _uiState.value.llmConfig,
+                conversationHistory = conversationHistory
+            ).collect { event ->
                 when (event) {
                     is AgentEvent.Status -> {
                         _uiState.update { it.copy(statusText = event.message) }

@@ -20,6 +20,16 @@ enum class LlmProvider(val displayName: String) {
     OPENAI("OpenAI Chat Completions (SSE Streaming)")
 }
 
+enum class LlmMessageRole {
+    USER,
+    ASSISTANT
+}
+
+data class LlmConversationMessage(
+    val role: LlmMessageRole,
+    val content: String
+)
+
 /**
  * [LlmConfig] — runtime configuration for the AI Copilot.
  */
@@ -45,16 +55,17 @@ class LlmStreamingClient(
     fun streamCompletion(
         config: LlmConfig,
         systemPrompt: String,
-        userPrompt: String
+        userPrompt: String,
+        conversationHistory: List<LlmConversationMessage> = emptyList()
     ): Flow<String> = flow {
         when (config.provider) {
             LlmProvider.GEMINI -> {
                 require(config.apiKey.isNotBlank()) { "Gemini API key is required for live streaming." }
-                streamGeminiSse(config, systemPrompt, userPrompt).collect { emit(it) }
+                streamGeminiSse(config, systemPrompt, userPrompt, conversationHistory).collect { emit(it) }
             }
             LlmProvider.OPENAI -> {
                 require(config.apiKey.isNotBlank()) { "OpenAI API key is required for live streaming." }
-                streamOpenAiSse(config, systemPrompt, userPrompt).collect { emit(it) }
+                streamOpenAiSse(config, systemPrompt, userPrompt, conversationHistory).collect { emit(it) }
             }
             LlmProvider.LOCAL_AGENT -> {
                 // Handled by AgentOrchestrator's deterministic local engine
@@ -65,7 +76,8 @@ class LlmStreamingClient(
     private fun streamGeminiSse(
         config: LlmConfig,
         systemPrompt: String,
-        userPrompt: String
+        userPrompt: String,
+        conversationHistory: List<LlmConversationMessage>
     ): Flow<String> = flow {
         val model = config.model.ifBlank { "gemini-2.5-flash" }
         val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse"
@@ -74,10 +86,7 @@ class LlmStreamingClient(
             put("systemInstruction", JSONObject().apply {
                 put("parts", JSONArray().put(JSONObject().put("text", systemPrompt)))
             })
-            put("contents", JSONArray().put(JSONObject().apply {
-                put("role", "user")
-                put("parts", JSONArray().put(JSONObject().put("text", userPrompt)))
-            }))
+            put("contents", buildGeminiContents(conversationHistory, userPrompt))
         }
 
         val request = Request.Builder()
@@ -106,16 +115,14 @@ class LlmStreamingClient(
     private fun streamOpenAiSse(
         config: LlmConfig,
         systemPrompt: String,
-        userPrompt: String
+        userPrompt: String,
+        conversationHistory: List<LlmConversationMessage>
     ): Flow<String> = flow {
         val model = config.model.ifBlank { "gpt-4o-mini" }
         val payload = JSONObject().apply {
             put("model", model)
             put("stream", true)
-            put("messages", JSONArray().apply {
-                put(JSONObject().put("role", "system").put("content", systemPrompt))
-                put(JSONObject().put("role", "user").put("content", userPrompt))
-            })
+            put("messages", buildOpenAiMessages(systemPrompt, conversationHistory, userPrompt))
         }
 
         val request = Request.Builder()
@@ -162,5 +169,42 @@ class LlmStreamingClient(
             val delta = choices.getJSONObject(0).optJSONObject("delta") ?: return ""
             delta.optString("content", "")
         }.getOrDefault("")
+    }
+
+    internal fun buildGeminiContents(
+        conversationHistory: List<LlmConversationMessage>,
+        userPrompt: String
+    ): JSONArray = JSONArray().apply {
+        conversationHistory.forEach { message ->
+            put(
+                JSONObject()
+                    .put("role", if (message.role == LlmMessageRole.USER) "user" else "model")
+                    .put("parts", JSONArray().put(JSONObject().put("text", message.content)))
+            )
+        }
+        put(
+            JSONObject()
+                .put("role", "user")
+                .put("parts", JSONArray().put(JSONObject().put("text", userPrompt)))
+        )
+    }
+
+    internal fun buildOpenAiMessages(
+        systemPrompt: String,
+        conversationHistory: List<LlmConversationMessage>,
+        userPrompt: String
+    ): JSONArray = JSONArray().apply {
+        put(JSONObject().put("role", "system").put("content", systemPrompt))
+        conversationHistory.forEach { message ->
+            put(
+                JSONObject()
+                    .put(
+                        "role",
+                        if (message.role == LlmMessageRole.USER) "user" else "assistant"
+                    )
+                    .put("content", message.content)
+            )
+        }
+        put(JSONObject().put("role", "user").put("content", userPrompt))
     }
 }
