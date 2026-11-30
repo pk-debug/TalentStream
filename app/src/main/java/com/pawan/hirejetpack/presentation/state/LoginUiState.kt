@@ -13,8 +13,20 @@ import com.pawan.hirejetpack.domain.UserProfile
  */
 
 sealed interface LoginUiState {
+    /** No sign-in attempt is currently running. */
     object Idle : LoginUiState
+    /** A sign-in attempt is in progress. */
     object Loading : LoginUiState
+    /**
+     * Sign-in completed and contains the profile for the signed-in user.
+     *
+     * @param user Profile returned for the signed-in user.
+     */
     data class Success(val user: UserProfile) : LoginUiState
+    /**
+     * Sign-in could not continue and contains a message for the screen.
+     *
+     * @param message Short explanation shown to the user.
+     */
     data class Error(val message: String) : LoginUiState
 }

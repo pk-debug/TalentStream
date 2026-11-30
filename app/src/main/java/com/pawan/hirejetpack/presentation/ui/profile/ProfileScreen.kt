@@ -45,6 +45,13 @@ import com.pawan.hirejetpack.presentation.ui.components.InitialsAvatar
 /**
  * [ProfileScreenContent] — the Profile tab's body: gradient header +
  * info card + theme toggle + logout button.
+ *
+ * Theme changes are written to [ThemeRepository] and are reflected by the
+ * app theme. The callbacks let the parent screen handle navigation.
+ *
+ * @param viewModel Supplies the signed-in user's profile.
+ * @param onLogout Called when the user asks to sign out.
+ * @param onAnalyticsClick Called to open the analytics destination.
  */
 @Composable
 fun ProfileScreenContent(
@@ -169,6 +176,9 @@ fun ProfileScreenContent(
 
 /**
  * [ProfileInfoRow] — label on top (muted), value below (prominent).
+ *
+ * @param label Short description displayed above the value.
+ * @param value Profile information displayed below the label.
  */
 @Composable
 fun ProfileInfoRow(label: String, value: String) {

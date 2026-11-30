@@ -14,9 +14,11 @@ import io.flutter.plugin.common.MethodChannel
  */
 class HireJetpackApp : Application() {
 
+    /** Shared repositories and services created once for the lifetime of the app process. */
     lateinit var appContainer: AppContainer
         private set
 
+    /** Creates the shared dependency container and schedules Flutter engine warm-up. */
     override fun onCreate() {
         super.onCreate()
         appContainer = AppContainer(this)
@@ -40,13 +42,24 @@ class HireJetpackApp : Application() {
         }
     }
 
+    /** Shared Flutter engine identifiers and initialization entry point. */
     companion object {
+        /** Cache key used to find the Flutter engine that hosts analytics. */
         const val FLUTTER_ENGINE_ID = "analytics_engine_id"
         private const val CHANNEL_NAME = "com.pawan.hirejetpack/analytics"
 
         /**
          * Ensures the FlutterEngine is created and cached. Safe to call from
          * [AnalyticsScreen] as a fallback or from the idle handler.
+         */
+        /**
+         * Returns the cached analytics engine, creating and starting it when needed.
+         *
+         * The method channel attached to a newly created engine supplies the
+         * sample analytics response to Flutter.
+         *
+         * @param application Application context used to create the engine.
+         * @return The existing cached engine or the newly initialized engine.
          */
         fun ensureFlutterEngineInitialized(application: Application): FlutterEngine {
             val cache = FlutterEngineCache.getInstance()

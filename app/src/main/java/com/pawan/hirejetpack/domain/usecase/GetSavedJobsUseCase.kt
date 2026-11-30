@@ -7,12 +7,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * [GetSavedJobsUseCase] — domain use case combining bookmarked IDs and job listings.
+ * Combines bookmarked job identifiers with the current job catalog.
+ *
+ * @param bookmarkRepository Source of the changing set of bookmarked identifiers.
+ * @param jobRepository Source of job details used to build the saved-job list.
  */
 class GetSavedJobsUseCase(
     private val bookmarkRepository: BookmarkRepository,
     private val jobRepository: JobRepository = JobRepository
 ) {
+    /**
+     * Observes bookmarks and emits the corresponding jobs.
+     *
+     * The catalog is read when this function is called; bookmark updates are
+     * then mapped into filtered lists as the returned flow emits.
+     *
+     * @return A flow of jobs whose identifiers are currently bookmarked.
+     */
     operator fun invoke(): Flow<List<Job>> {
         val allJobs = jobRepository.getJobs()
         return bookmarkRepository.bookmarkedIds.map { bookmarkedIds ->

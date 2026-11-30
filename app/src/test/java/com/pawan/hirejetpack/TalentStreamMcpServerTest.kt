@@ -16,7 +16,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.json.JSONObject
 
+/**
+ * Checks that MCP tool responses expose job application information from the
+ * repositories used by the app.
+ */
 class TalentStreamMcpServerTest {
+    /** Includes the saved interview stage in the applied-jobs tool result. */
     @Test
     fun appliedJobsToolIncludesPersistedApplicationStage() = runBlocking {
         val job = Job(

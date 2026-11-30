@@ -15,6 +15,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * One message in the Copilot conversation, including any agent activity shown with it.
+ *
+ * @param id Stable identifier used by the message list.
+ * @param isUser Whether the message was written by the user rather than the assistant.
+ * @param text Visible message text, which may grow while an answer is streaming.
+ * @param discoveredTools Agent tools discovered while preparing this response.
+ * @param mcpToolCalls Tool calls made for this response, formatted for display.
+ * @param ragSources Retrieved knowledge sources used for this response.
+ * @param isStreaming Whether the assistant is still building this message.
+ */
 data class CopilotMessage(
     val id: String,
     val isUser: Boolean,
@@ -25,6 +36,14 @@ data class CopilotMessage(
     val isStreaming: Boolean = false
 )
 
+/**
+ * Current conversation and request state displayed by the Copilot screen.
+ *
+ * @param messages Conversation messages, including the initial welcome message.
+ * @param statusText Optional progress text shown while the agent is working.
+ * @param isRunning Whether a Copilot request is currently active.
+ * @param llmConfig Provider settings used for the next request.
+ */
 data class AiCopilotUiState(
     val messages: List<CopilotMessage> = listOf(
         CopilotMessage(
@@ -38,6 +57,14 @@ data class AiCopilotUiState(
     val llmConfig: LlmConfig = LlmConfig()
 )
 
+/**
+ * Owns the Copilot conversation, provider configuration, and active request.
+ *
+ * Agent events update [uiState] as they arrive, allowing the screen to show
+ * progress, partial text, tool calls, and retrieved sources.
+ *
+ * @param agentOrchestrator Runs prompts and emits progress and response events.
+ */
 class AiCopilotViewModel(
     private val agentOrchestrator: AgentOrchestrator
 ) : ViewModel() {
@@ -47,6 +74,15 @@ class AiCopilotViewModel(
 
     private var activeJob: Job? = null
 
+    /**
+     * Replaces the provider settings used for future agent requests.
+     *
+     * Whitespace is trimmed from the key and model before they are stored.
+     *
+     * @param provider Language-model provider to use.
+     * @param apiKey Provider credential, if the selected provider needs one.
+     * @param model Model name to send with requests.
+     */
     fun updateLlmConfig(provider: LlmProvider, apiKey: String, model: String) {
         _uiState.update {
             it.copy(
@@ -59,6 +95,12 @@ class AiCopilotViewModel(
         }
     }
 
+    /**
+     * Cancels the active agent request and clears its running status.
+     *
+     * Any partial assistant response remains in the conversation but is marked
+     * as no longer streaming.
+     */
     fun cancelPrompt() {
         activeJob?.cancel()
         activeJob = null
@@ -76,6 +118,14 @@ class AiCopilotViewModel(
         }
     }
 
+    /**
+     * Adds a user prompt and streams the agent's response into the UI state.
+     *
+     * Blank prompts and new prompts while a request is running are ignored.
+     * Recent non-streaming messages are supplied as conversation context.
+     *
+     * @param prompt Text entered or selected by the user.
+     */
     fun sendPrompt(prompt: String) {
         val trimmed = prompt.trim()
         if (trimmed.isEmpty() || _uiState.value.isRunning) return
@@ -163,6 +213,14 @@ class AiCopilotViewModel(
         }
     }
 
+    /**
+     * Applies a change to the assistant message with the given identifier.
+     *
+     * Other conversation messages are kept unchanged.
+     *
+     * @param id Identifier of the assistant message to update.
+     * @param transform Function that returns the updated message.
+     */
     private fun updateAssistantMessage(
         id: String,
         transform: (CopilotMessage) -> CopilotMessage

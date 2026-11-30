@@ -18,26 +18,69 @@ import kotlin.time.Duration.Companion.milliseconds
  * agentic workflow execution (MCP Discovery -> RAG Retrieval -> Tool Execution -> Streaming).
  */
 sealed interface AgentEvent {
+    /**
+     * A short message describing the current workflow step.
+     *
+     * @property message Human-readable progress text.
+     */
     data class Status(val message: String) : AgentEvent
+
+    /**
+     * The tool names returned by MCP tool discovery.
+     *
+     * @property toolNames Names the client can request from the MCP server.
+     */
     data class ToolsDiscovered(val toolNames: List<String>) : AgentEvent
+
+    /**
+     * Documents retrieved from the local vector index for grounding.
+     *
+     * @property hits Retrieved chunks and their similarity scores.
+     */
     data class RagRetrieved(val hits: List<SearchHit>) : AgentEvent
+
+    /**
+     * Details of one MCP tool call and its result.
+     *
+     * @property toolName Name of the tool that was called.
+     * @property argumentsSummary Short readable form of the supplied arguments.
+     * @property resultText Text returned by the tool.
+     * @property isError Whether the tool reported an error.
+     */
     data class ToolInvoked(
         val toolName: String,
         val argumentsSummary: String,
         val resultText: String,
         val isError: Boolean = false
     ) : AgentEvent
+
+    /**
+     * A piece of generated response text that can be appended to the UI.
+     *
+     * @property text Newly generated text.
+     */
     data class TokenDelta(val text: String) : AgentEvent
+
+    /** Marks that the workflow finished successfully. */
     data object Completed : AgentEvent
+
+    /**
+     * Describes a failure encountered while running the workflow.
+     *
+     * @property message Error message suitable for displaying or logging.
+     */
     data class Error(val message: String) : AgentEvent
 }
 
 /**
- * [AgentOrchestrator] — coordinates the full Agentic AI loop:
- * 1. **MCP Tool Discovery**: Queries [McpClient.listTools] over JSON-RPC 2.0.
- * 2. **RAG Vector Retrieval**: Searches [VectorSearchEngine] for semantically relevant jobs & docs.
- * 3. **Tool Invocation**: Routes intent to MCP tools (`search_jobs`, `analyze_skill_gap`, `get_saved_jobs`, etc.).
- * 4. **Streaming Generation**: Streams tokens either from live Gemini/OpenAI SSE or the deterministic local agent.
+ * Coordinates tool discovery, local context retrieval, tool use, and response generation.
+ *
+ * A run emits [AgentEvent] values in order so the UI can show progress and
+ * append generated text as it arrives.
+ *
+ * @param mcpClient Client used to discover and call the app's MCP tools.
+ * @param vectorSearchEngine Local index used to retrieve relevant jobs and guidance.
+ * @param llmStreamingClient Client used when a live AI provider is configured.
  */
 class AgentOrchestrator(
     private val mcpClient: McpClient,
@@ -45,6 +88,18 @@ class AgentOrchestrator(
     private val llmStreamingClient: LlmStreamingClient = LlmStreamingClient()
 ) {
 
+    /**
+     * Runs the assistant workflow for a user request.
+     *
+     * Tool choice currently uses simple keyword checks. A configured live
+     * provider streams its answer; otherwise a deterministic local response
+     * is emitted a word at a time.
+     *
+     * @param userQuery User's current question or request.
+     * @param config Provider and credential settings for response generation.
+     * @param conversationHistory Earlier messages passed to a live provider.
+     * @return A flow of progress, tool, text, completion, or error events.
+     */
     fun run(
         userQuery: String,
         config: LlmConfig,
@@ -119,11 +174,24 @@ class AgentOrchestrator(
         emit(AgentEvent.Error(e.message ?: "Agent execution failed"))
     }
 
+    /**
+     * Picks the first known search term present in a lower-case query.
+     *
+     * @param lowerQuery User query already converted to lower case.
+     * @return A recognized term, or an empty string when none is found.
+     */
     private fun extractSearchKeyword(lowerQuery: String): String {
         val knownKeywords = listOf("nagarro", "mcp", "genai", "generative", "bfsi", "kotlin", "compose", "kmp", "bengaluru", "remote")
         return knownKeywords.firstOrNull { it in lowerQuery } ?: ""
     }
 
+    /**
+     * Builds system instructions containing tool results and retrieved context.
+     *
+     * @param toolResults Tool names paired with their returned text.
+     * @param ragHits Relevant documents retrieved from the local index.
+     * @return Prompt text that asks a live model to ground its answer in those sources.
+     */
     private fun buildGroundedSystemPrompt(
         toolResults: List<Pair<String, String>>,
         ragHits: List<SearchHit>
@@ -143,6 +211,14 @@ class AgentOrchestrator(
         }
     }
 
+    /**
+     * Formats tool results and retrieved documents as a local demo response.
+     *
+     * @param query Original user question supplied to the workflow.
+     * @param toolResults Tool names paired with their returned text.
+     * @param ragHits Documents retrieved from the local vector index.
+     * @return A readable Markdown response for the offline agent.
+     */
     private fun buildLocalAgentResponse(
         query: String,
         toolResults: List<Pair<String, String>>,

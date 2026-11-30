@@ -9,22 +9,67 @@ import com.pawan.hirejetpack.domain.Job
  * Supports Retrofit remote API with offline-first local fallback.
  */
 interface JobRepository {
+    /**
+     * Gets the currently available job listings.
+     *
+     * @return A list of jobs from the repository's current data source.
+     */
     fun getJobs(): List<Job>
+
+    /**
+     * Looks up a job using its stable identifier.
+     *
+     * @param id Identifier of the job to find.
+     * @return The matching job, or `null` if it is not available.
+     */
     fun getJobById(id: String): Job?
+
+    /**
+     * Attempts to refresh the local catalog from the network.
+     *
+     * Implementations that do not support network synchronization can keep
+     * returning the current jobs, as this default implementation does.
+     *
+     * @return The resulting job list, or a failure if synchronization fails.
+     */
     suspend fun syncJobsFromNetwork(): Result<List<Job>> = Result.success(getJobs())
 
+    /** Default repository implementation used by the convenience methods below. */
     companion object : JobRepository {
         private val defaultImpl = DefaultJobRepository()
 
+        /**
+         * Returns listings from the companion's default repository.
+         *
+         * @return The jobs currently available in that repository.
+         */
         override fun getJobs(): List<Job> = defaultImpl.getJobs()
+
+        /**
+         * Finds a job using the companion's default repository.
+         *
+         * @param id Identifier of the job to find.
+         * @return The matching job, or `null` if it is not available.
+         */
         override fun getJobById(id: String): Job? = defaultImpl.getJobById(id)
+
+        /**
+         * Synchronizes using the companion's default repository.
+         *
+         * @return The updated list, or a failure if the refresh fails.
+         */
         override suspend fun syncJobsFromNetwork(): Result<List<Job>> = defaultImpl.syncJobsFromNetwork()
     }
 }
 
 /**
- * [DefaultJobRepository] — offline-first repository backed by Retrofit [JobApiService]
- * with deterministic local fallback data for instant cold start and offline reliability.
+ * Provides an offline-first job catalog with optional Retrofit refresh.
+ *
+ * A built-in catalog is immediately available; successful non-empty network
+ * results replace it, while a failed refresh leaves the existing catalog intact.
+ *
+ * @param apiService Optional service used for refreshes; when absent, a service
+ * is created through [NetworkClient].
  */
 class DefaultJobRepository(
     private val apiService: JobApiService? = null
@@ -125,10 +170,28 @@ class DefaultJobRepository(
         )
     )
 
+    /**
+     * Returns a copy of the current catalog so callers cannot change its list.
+     *
+     * @return The jobs currently stored by this repository.
+     */
     override fun getJobs(): List<Job> = localJobs.toList()
 
+    /**
+     * Searches the current local catalog by job identifier.
+     *
+     * @param id Identifier to find.
+     * @return The matching job, or `null` when it is absent.
+     */
     override fun getJobById(id: String): Job? = localJobs.find { it.id == id }
 
+    /**
+     * Fetches listings and replaces the local catalog only when the response is non-empty.
+     *
+     * On failure, the cached catalog remains available and the failure is returned.
+     *
+     * @return The refreshed or retained catalog on success, otherwise the network error.
+     */
     override suspend fun syncJobsFromNetwork(): Result<List<Job>> {
         val service = apiService ?: NetworkClient.createJobApiService()
         return try {

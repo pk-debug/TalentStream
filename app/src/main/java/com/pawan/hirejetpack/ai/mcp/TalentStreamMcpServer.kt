@@ -10,9 +10,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * [TalentStreamMcpServer] — an in-process Model Context Protocol (MCP) Server
- * exposing TalentStream's job catalog, Room persistence (bookmarks & applications),
- * and skill-gap analysis as discoverable JSON-RPC 2.0 tools.
+ * Handles MCP JSON-RPC requests for TalentStream's local career tools.
+ *
+ * The server exposes job search, saved and applied jobs, skill matching, and
+ * application submission using the app's repository contracts.
+ *
+ * @param jobRepository Source of job listing data.
+ * @param bookmarkRepository Source of saved job identifiers.
+ * @param applicationRepository Source of application records and actions.
+ * @param skillMatchUseCase Logic used to compare profile skills with a job.
+ * @param userProfileProvider Supplies the profile used for skill analysis.
  */
 class TalentStreamMcpServer(
     private val jobRepository: JobRepository,
@@ -66,6 +73,12 @@ class TalentStreamMcpServer(
         )
     )
 
+    /**
+     * Handles a JSON-RPC method, returning an error for unsupported methods.
+     *
+     * @param request Incoming MCP request.
+     * @return JSON-RPC response with initialization details, tools, or an error.
+     */
     suspend fun handleRequest(request: McpJsonRpcRequest): McpJsonRpcResponse {
         return when (request.method) {
             "initialize" -> McpJsonRpcResponse(
@@ -106,6 +119,15 @@ class TalentStreamMcpServer(
         }
     }
 
+    /**
+     * Validates and executes the tool named in a request.
+     *
+     * Unknown tools become JSON-RPC invalid-parameter errors. Tool-level
+     * failures, such as a missing job, are returned in the tool result.
+     *
+     * @param request Request containing the tool name and JSON arguments.
+     * @return Response containing the tool's text result or a protocol error.
+     */
     private suspend fun executeToolCall(request: McpJsonRpcRequest): McpJsonRpcResponse {
         val toolName = request.params.optString("name")
         val args = request.params.optJSONObject("arguments") ?: JSONObject()

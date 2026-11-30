@@ -18,8 +18,15 @@ import com.pawan.hirejetpack.presentation.state.JobDetailViewModel
 import com.pawan.hirejetpack.presentation.state.SavedJobsViewModel
 
 /**
- * [appViewModelFactory] — one [ViewModelProvider.Factory] that constructs
- * every ViewModel in this app needing constructor dependencies.
+ * Builds a factory that creates the app's dependency-backed ViewModels.
+ *
+ * A factory lets navigation request a ViewModel while this function supplies
+ * the repositories and agent service that its constructor needs.
+ *
+ * @param bookmarkRepository Reads and updates the saved-job collection.
+ * @param applicationRepository Reads and updates job applications.
+ * @param agentOrchestrator Runs the Copilot's conversational agent.
+ * @return A factory configured for the app's repository-backed ViewModels.
  */
 fun appViewModelFactory(
     bookmarkRepository: BookmarkRepository,
@@ -42,7 +49,12 @@ fun appViewModelFactory(
     }
 
 /**
- * [rememberAppViewModelFactory] — Composable convenience wrapper.
+ * Gets and remembers a ViewModel factory built from the app's shared services.
+ *
+ * The factory is recreated only when one of its dependencies changes, avoiding
+ * needless factory creation during Compose recomposition.
+ *
+ * @return The remembered factory used to create dependency-backed ViewModels.
  */
 @Composable
 fun rememberAppViewModelFactory(): ViewModelProvider.Factory {

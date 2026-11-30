@@ -44,6 +44,9 @@ import com.pawan.hirejetpack.presentation.state.JobDetailViewModel
  * be stale — e.g. a deep link to a job that expired since the link was
  * shared — and a dedicated "no longer available" state is the difference
  * between a graceful screen and a crash report.
+ *
+ * @param viewModel Supplies the requested job and handles application and bookmark actions.
+ * @param onBack Called when the user selects the back button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

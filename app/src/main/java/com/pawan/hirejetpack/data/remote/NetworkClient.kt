@@ -38,6 +38,12 @@ object NetworkClient {
             .build()
     }
 
+    /**
+     * Creates a Retrofit implementation of the job API.
+     *
+     * @param baseUrl Backend base URL; it must end with a slash for Retrofit.
+     * @return API service configured with this object's shared OkHttp client.
+     */
     fun createJobApiService(baseUrl: String = DEFAULT_BASE_URL): JobApiService {
         return Retrofit.Builder()
             .baseUrl(baseUrl)

@@ -27,15 +27,38 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface BookmarkDao {
 
+    /**
+     * Observes every saved job row.
+     *
+     * Room re-emits the flow when the bookmarks table changes.
+     *
+     * @return A flow containing the current bookmark rows.
+     */
     @Query("SELECT * FROM bookmarks")
     fun getAll(): Flow<List<BookmarkEntity>>
 
+    /**
+     * Checks whether a job identifier is present in the bookmarks table.
+     *
+     * @param jobId Identifier to look up.
+     * @return `true` if a matching bookmark row exists.
+     */
     @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE jobId = :jobId)")
     suspend fun isBookmarked(jobId: String): Boolean
 
+    /**
+     * Inserts a bookmark row and ignores it if the primary key already exists.
+     *
+     * @param entity Bookmark row to insert.
+     */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(entity: BookmarkEntity)
 
+    /**
+     * Removes the bookmark row for a job.
+     *
+     * @param jobId Identifier of the saved job to remove.
+     */
     @Query("DELETE FROM bookmarks WHERE jobId = :jobId")
     suspend fun delete(jobId: String)
 }

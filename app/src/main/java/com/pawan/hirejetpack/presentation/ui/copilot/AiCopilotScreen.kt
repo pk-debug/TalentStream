@@ -34,6 +34,15 @@ import com.pawan.hirejetpack.data.remote.LlmProvider
 import com.pawan.hirejetpack.presentation.state.AiCopilotViewModel
 import com.pawan.hirejetpack.presentation.state.CopilotMessage
 
+/**
+ * Displays the Copilot conversation, prompt input, progress, and provider settings.
+ *
+ * New response text is observed to scroll the conversation to its latest
+ * message. Input and dialog visibility are local UI state; conversation data
+ * remains owned by the ViewModel.
+ *
+ * @param viewModel Supplies conversation and provider state and handles user actions.
+ */
 @OptIn(FlowPreview::class)
 @Composable
 fun AiCopilotScreen(
@@ -197,6 +206,11 @@ fun AiCopilotScreen(
     }
 }
 
+/**
+ * Draws a user or assistant message with any related tool calls and sources.
+ *
+ * @param message Message content and agent metadata to display.
+ */
 @Composable
 private fun CopilotMessageBubble(message: CopilotMessage) {
     val alignment = if (message.isUser) Alignment.End else Alignment.Start
@@ -262,6 +276,18 @@ private fun CopilotMessageBubble(message: CopilotMessage) {
     }
 }
 
+/**
+ * Lets the user choose a model provider and edit its request settings.
+ *
+ * Changes remain local until Save is selected; Cancel or outside dismissal
+ * invokes `onDismiss` without saving them.
+ *
+ * @param currentProvider Provider currently in use.
+ * @param currentApiKey Current provider key, if required.
+ * @param currentModel Current model name.
+ * @param onDismiss Called when the dialog is dismissed without saving.
+ * @param onSave Called with the selected provider, key, and model on Save.
+ */
 @Composable
 private fun LlmSettingsDialog(
     currentProvider: LlmProvider,

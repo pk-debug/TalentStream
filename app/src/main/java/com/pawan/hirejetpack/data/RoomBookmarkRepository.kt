@@ -6,8 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * [RoomBookmarkRepository] — the real, disk-backed implementation of
- * [BookmarkRepository].
+ * Disk-backed implementation of [BookmarkRepository] using Room.
  *
  * Staff note: `dao.getAll()` returns `Flow<List<BookmarkEntity>>`; this
  * class's job is entirely to translate that into the
@@ -17,6 +16,8 @@ import kotlinx.coroutines.flow.map
  * [com.pawan.hirejetpack.presentation.state.SavedJobsViewModel] — Flow
  * operators aren't special to any one layer, they're a general tool used
  * consistently top to bottom in this codebase.
+ *
+ * @param dao Room data access object used to read and update saved job identifiers.
  */
 class RoomBookmarkRepository(
     private val dao: BookmarkDao
@@ -25,6 +26,11 @@ class RoomBookmarkRepository(
     override val bookmarkedIds: Flow<Set<String>> =
         dao.getAll().map { entities -> entities.map { it.jobId }.toSet() }
 
+    /**
+     * Adds the job when it is not saved, or deletes its row when it is saved.
+     *
+     * @param jobId Identifier of the job whose bookmark state should change.
+     */
     override suspend fun toggleBookmark(jobId: String) {
         if (dao.isBookmarked(jobId)) {
             dao.delete(jobId)

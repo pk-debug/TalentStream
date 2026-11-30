@@ -1,10 +1,21 @@
 package com.pawan.hirejetpack.domain
 
 /**
- * [Job] Data Model.
+ * Describes one job listing used throughout the app.
  *
- * Pure `data class` with no Android imports so it can live in a `:core:model`
- * module without dragging framework dependencies with it.
+ * This is a plain Kotlin model with no Android dependencies, so the domain
+ * layer can use it without depending on the Android framework.
+ *
+ * @property id Stable identifier used to find and save the job.
+ * @property title Job title shown to the candidate.
+ * @property company Employer offering the job.
+ * @property location Where the role is based or whether it is remote.
+ * @property salary Salary text as displayed to the candidate.
+ * @property tags Skills associated with the role.
+ * @property domain Industry or technical area for the role.
+ * @property experienceRange Experience level requested for the role.
+ * @property description Longer summary of the work.
+ * @property interviewPrepTopics Topics that may help with interview preparation.
  */
 data class Job(
     val id: String,

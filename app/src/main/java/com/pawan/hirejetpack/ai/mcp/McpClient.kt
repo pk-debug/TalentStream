@@ -11,6 +11,12 @@ import java.util.concurrent.atomic.AtomicInteger
 class InProcessMcpTransport(
     private val server: TalentStreamMcpServer
 ) : McpTransport {
+    /**
+     * Passes the request directly to the server without using a network.
+     *
+     * @param request JSON-RPC request to handle.
+     * @return Response produced by the in-process server.
+     */
     override suspend fun send(request: McpJsonRpcRequest): McpJsonRpcResponse {
         return server.handleRequest(request)
     }
@@ -26,6 +32,15 @@ class McpClient(
     private val idCounter = AtomicInteger(1)
     private var initialized = false
 
+    /**
+     * Negotiates a session with the server and returns its advertised name.
+     *
+     * The client remembers successful initialization so later requests do
+     * not repeat the handshake.
+     *
+     * @return Server name, or a default name if the response omits it.
+     * @throws IllegalStateException if the server responds with an MCP error.
+     */
     suspend fun initialize(): String {
         val response = transport.send(
             McpJsonRpcRequest(
@@ -45,6 +60,12 @@ class McpClient(
         return serverInfo?.optString("name", "mcp-server") ?: "mcp-server"
     }
 
+    /**
+     * Requests the server's available tools, initializing the session if needed.
+     *
+     * @return Tool definitions, including each tool's input schema.
+     * @throws IllegalStateException if the server returns a protocol error.
+     */
     suspend fun listTools(): List<McpToolDefinition> {
         if (!initialized) initialize()
         val response = transport.send(
@@ -71,6 +92,16 @@ class McpClient(
         return result
     }
 
+    /**
+     * Calls one named tool and combines its returned text blocks.
+     *
+     * Protocol errors and empty responses are returned as error results rather
+     * than thrown exceptions.
+     *
+     * @param name Name of the tool to invoke.
+     * @param arguments Values supplied to the tool, if any.
+     * @return Text output and the tool's error flag.
+     */
     suspend fun callTool(name: String, arguments: Map<String, Any?> = emptyMap()): McpToolResult {
         if (!initialized) initialize()
         val argsJson = JSONObject()

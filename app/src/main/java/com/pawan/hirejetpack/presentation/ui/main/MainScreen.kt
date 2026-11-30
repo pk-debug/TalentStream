@@ -29,6 +29,14 @@ import kotlinx.coroutines.launch
  * - Slide-out [ModalNavigationDrawer] (Home, Saved Jobs, Applications, Profile, Logout)
  * - Material 3 [Scaffold] with [TopAppBar] (including drawer trigger)
  * - Persistent [NavigationBar] bottom tabs
+ *
+ * Tab selection stays local to this screen, while the supplied callbacks let
+ * the parent screen handle job details, logout, and analytics navigation.
+ *
+ * @param loginViewModel Shared login state used for profile details and reset on logout.
+ * @param onJobClick Called with a job identifier when a job is selected.
+ * @param onLogout Called after the drawer's logout action.
+ * @param onAnalyticsClick Called when the profile requests market analytics.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -14,8 +14,17 @@ package com.pawan.hirejetpack.presentation.state
  * rule."
  */
 sealed interface ApplicationStatus {
+    /** No application has been submitted for this job. */
     object Idle : ApplicationStatus
+    /** An application request is currently being saved. */
     object Submitting : ApplicationStatus
+    /** An application has been submitted successfully. */
     object Applied : ApplicationStatus
+    /** An application request failed and provides a message explaining why. */
+    /**
+     * An application request failed and provides a message explaining why.
+     *
+     * @param message Explanation displayed when the application could not be saved.
+     */
     data class Failed(val message: String) : ApplicationStatus
 }

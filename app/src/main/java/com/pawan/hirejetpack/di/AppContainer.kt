@@ -21,11 +21,13 @@ import com.pawan.hirejetpack.domain.usecase.GetSavedJobsUseCase
 import com.pawan.hirejetpack.domain.usecase.ToggleBookmarkUseCase
 
 /**
- * [AppContainer] — manual Dependency Injection container.
+ * Manually creates and shares the app's data, domain, and AI dependencies.
  *
  * Startup optimization: All heavy dependencies (Room, VectorSearchEngine,
  * McpClient, AgentOrchestrator) are initialized lazily (`by lazy`) so
  * cold start executes zero disk I/O or indexing on the main thread.
+ *
+ * @param context Application context used when creating the Room database.
  */
 class AppContainer(private val context: Context) {
 

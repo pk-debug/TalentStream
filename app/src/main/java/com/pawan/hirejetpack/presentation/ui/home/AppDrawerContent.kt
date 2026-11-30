@@ -25,6 +25,11 @@ import com.pawan.hirejetpack.presentation.ui.main.BottomNavItem
 /**
  * [AppDrawerContent] — slide-out drawer panel.
  * Provides direct access to Job Feed, Saved Jobs, Applications, Profile, and Logout.
+ *
+ * @param user Signed-in user shown in the drawer header, or `null` for a guest.
+ * @param selectedTab Tab currently selected in the main screen.
+ * @param onTabSelected Called with the destination chosen from the drawer.
+ * @param onLogoutClick Called when the user chooses Logout.
  */
 @Composable
 fun AppDrawerContent(

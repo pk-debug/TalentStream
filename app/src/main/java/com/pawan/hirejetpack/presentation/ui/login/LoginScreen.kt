@@ -32,6 +32,12 @@ import com.pawan.hirejetpack.presentation.state.LoginViewModel
  * Converts a Kotlin Flow ([kotlinx.coroutines.flow.StateFlow]) into
  * Compose [State]. Any emission from the Flow forces this Composable
  * (and its children) to recompose with new data.
+ *
+ * When the ViewModel publishes Success, this screen calls `onLoginSuccess`
+ * so its parent can navigate away from login.
+ *
+ * @param viewModel Supplies login state and handles submitted credentials.
+ * @param onLoginSuccess Called once a successful login state is observed.
  */
 @Composable
 fun LoginScreen(
@@ -62,6 +68,12 @@ fun LoginScreen(
  * `remember` retains a value across recompositions; `mutableStateOf`
  * makes that value reactive, so changing `.value` triggers recomposition
  * of anything reading it.
+ *
+ * Email, password, and password visibility are kept locally in this
+ * composable. The login callback receives the current field values.
+ *
+ * @param uiState State that controls the loading indicator and error message.
+ * @param onLoginClick Called with the entered email and password on submit.
  */
 @Composable
 fun LoginContent(

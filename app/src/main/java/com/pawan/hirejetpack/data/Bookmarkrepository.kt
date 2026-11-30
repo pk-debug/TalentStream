@@ -26,6 +26,12 @@ import kotlinx.coroutines.flow.Flow
  */
 interface BookmarkRepository {
     val bookmarkedIds: Flow<Set<String>>
+
+    /**
+     * Adds a job to bookmarks, or removes it if it is already bookmarked.
+     *
+     * @param jobId Identifier of the job whose saved state should change.
+     */
     suspend fun toggleBookmark(jobId: String)
 }
 

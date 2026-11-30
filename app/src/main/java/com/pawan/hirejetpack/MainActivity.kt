@@ -23,6 +23,14 @@ import com.pawan.hirejetpack.presentation.ui.theme.HirejetpackTheme
  * - Extends [FragmentActivity] for Flutter add-to-app fragment interop.
  */
 class MainActivity : FragmentActivity() {
+    /**
+     * Creates the activity and connects its Compose UI to the saved theme setting.
+     *
+     * The splash screen is installed before the superclass setup so Android can
+     * keep showing it while the first Compose frame is prepared.
+     *
+     * @param savedInstanceState Previously saved activity state, or `null` on a fresh launch.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must be called before super.onCreate()
         installSplashScreen()

@@ -35,6 +35,9 @@ import com.pawan.hirejetpack.presentation.ui.main.MainScreen
  * [LoginViewModel] is created once, here, and passed down into
  * [MainScreen] — that's what lets the Profile tab show the same
  * logged-in user's data without re-fetching or duplicating state.
+ *
+ * This function has no parameters; navigation callbacks update the shared
+ * controller when a user logs in, logs out, opens a job, or returns.
  */
 @Composable
 fun AppNavigation() {

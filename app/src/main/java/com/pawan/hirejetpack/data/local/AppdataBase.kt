@@ -6,7 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 /**
- * [AppDatabase] — the app's single Room database instance.
+ * The Room database that stores bookmarks and job applications on the device.
+ *
+ * When Room finds a schema version with no migration path, the configured
+ * destructive fallback recreates the database, so previously stored rows are lost.
  *
  * Staff note: [INSTANCE] + double-checked-locking [getInstance] is the
  * classic manual singleton pattern for "build this expensive object
@@ -36,13 +39,35 @@ import androidx.room.RoomDatabase
 )
 abstract class AppDatabase : RoomDatabase() {
 
+    /**
+     * Provides the DAO Room generates for reading and writing bookmarks.
+     *
+     * @return DAO for bookmark table operations.
+     */
     abstract fun bookmarkDao(): BookmarkDao
+
+    /**
+     * Provides the DAO Room generates for reading and writing applications.
+     *
+     * @return DAO for application table operations.
+     */
     abstract fun applicationDao(): ApplicationDao
 
+    /** Shared-instance creation logic for this database type. */
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        /**
+         * Returns the process-wide database, creating it on the first request.
+         *
+         * Synchronization ensures that two threads starting at once still
+         * receive the same database instance.
+         *
+         * @param context Android context used to build the database. The
+         * application context is retained so an Activity is not kept alive.
+         * @return The shared Room database instance.
+         */
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(

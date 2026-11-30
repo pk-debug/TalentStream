@@ -15,10 +15,16 @@ object ThemeRepository {
     private val _isDarkMode = MutableStateFlow(false)
     val isDarkMode: StateFlow<Boolean> = _isDarkMode.asStateFlow()
 
+    /**
+     * Sets whether the app should use dark colors.
+     *
+     * @param enabled `true` to enable dark mode, or `false` for light mode.
+     */
     fun setDarkMode(enabled: Boolean) {
         _isDarkMode.value = enabled
     }
 
+    /** Switches the current theme preference to its opposite value. */
     fun toggleDarkMode() {
         _isDarkMode.value = !_isDarkMode.value
     }

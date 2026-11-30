@@ -18,6 +18,9 @@ import com.pawan.hirejetpack.presentation.ui.home.JobCard
 /**
  * [ApplicationsScreen] — displays applied jobs with an interactive, Room-persisted
  * Application Stage Tracker (`Submitted` -> `In Review` -> `Interviewing` -> `Offer`).
+ *
+ * @param viewModel Supplies applied jobs, their stages, and bookmark state.
+ * @param onJobClick Called with a job identifier to open its details.
  */
 @Composable
 fun ApplicationsScreen(

@@ -23,6 +23,11 @@ import androidx.compose.ui.unit.dp
  * the same visual pattern twice is the DRY principle in practice, not
  * just a rule to recite — it also means a future "real photo" avatar can
  * replace this implementation in exactly one place.
+ *
+ * @param name Name to turn into initials; at most the first two words are used.
+ * @param size Diameter of the circular avatar.
+ * @param backgroundColor Fill color behind the initials.
+ * @param textColor Color used to draw the initials.
  */
 @Composable
 fun InitialsAvatar(

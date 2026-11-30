@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// Starts the Flutter job analytics experience.
 void main() => runApp(const JobAnalyticsApp());
 
+/// Root widget that supplies the app theme and opens the analytics dashboard.
 class JobAnalyticsApp extends StatelessWidget {
+  /// Creates the root analytics app widget.
   const JobAnalyticsApp({super.key});
 
+  /// Builds the Material app and chooses [AnalyticsDashboard] as its home.
+  ///
+  /// The app uses Material 3 components and a purple seed color for its theme.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -19,25 +25,35 @@ class JobAnalyticsApp extends StatelessWidget {
   }
 }
 
+/// Displays job-market summary values received from the native Android app.
 class AnalyticsDashboard extends StatefulWidget {
+  /// Creates the stateful analytics dashboard.
   const AnalyticsDashboard({super.key});
 
+  /// Creates the state object that loads and stores the dashboard values.
   @override
   State<AnalyticsDashboard> createState() => _AnalyticsDashboardState();
 }
 
+/// Owns the analytics values and communicates with Android through a method
+/// channel.
 class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   static const platform = MethodChannel('com.pawan.hirejetpack/analytics');
   
   String _jobCount = "0";
   String _topCategory = "Loading...";
 
+  /// Starts loading native analytics after the dashboard state is created.
   @override
   void initState() {
     super.initState();
     _fetchNativeData();
   }
 
+  /// Loads job counts and category information from the Android host app.
+  ///
+  /// If the native method call fails, the dashboard displays the error message
+  /// in place of the top category.
   Future<void> _fetchNativeData() async {
     try {
       final Map<dynamic, dynamic> result = await platform.invokeMethod('getAnalyticsData');
@@ -52,6 +68,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
     }
   }
 
+  /// Builds the dashboard using the latest values loaded from Android.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -105,6 +122,10 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
     );
   }
 
+  /// Builds one summary card with a label, value, icon, and accent color.
+  ///
+  /// [title] describes the statistic, [value] is the displayed result,
+  /// [icon] identifies the statistic visually, and [color] sets its accent.
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
     return Card(
       elevation: 0,
@@ -130,7 +151,9 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   }
 }
 
-// Extension for RoundedCornerShape equivalent in simple Dart
+/// A rounded rectangle shape that accepts a radius like Android's
+/// `RoundedCornerShape`.
 class RoundedCornerShape extends RoundedRectangleBorder {
+  /// Creates a rounded rectangle whose corners use [radius].
   RoundedCornerShape(double radius) : super(borderRadius: BorderRadius.circular(radius));
 }

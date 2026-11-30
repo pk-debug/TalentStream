@@ -38,6 +38,9 @@ import com.pawan.hirejetpack.presentation.state.HomeViewModel
  *
  * The search input is state-hoisted so selecting or clearing a recent query
  * always keeps the text field and filtered results in sync.
+ *
+ * @param viewModel Supplies job, search, recent-query, and bookmark state.
+ * @param onJobClick Called with the selected job identifier to open its details.
  */
 @Composable
 fun HomeScreenContent(
@@ -148,7 +151,15 @@ fun HomeScreenContent(
 }
 
 /**
- * [JobSearchField] — updated to handle [onSearchTriggered].
+ * Draws the job search field and forwards edits, submission, and clearing.
+ *
+ * Editing updates the query as the user types; submitting separately records
+ * the query as recent, while clearing empties the current search.
+ *
+ * @param value Text currently shown in the field.
+ * @param onQueryChanged Called whenever the entered text changes.
+ * @param onSearchTriggered Called when the keyboard's Search action is used.
+ * @param onClear Called when the clear icon is selected.
  */
 @Composable
 private fun JobSearchField(

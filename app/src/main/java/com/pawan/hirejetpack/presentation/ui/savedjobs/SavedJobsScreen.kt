@@ -25,6 +25,9 @@ import com.pawan.hirejetpack.presentation.ui.home.JobCard
  * so it can't be anything else. Tapping the icon un-bookmarks it, which
  * removes it from [SavedJobsViewModel.uiState] on the very next emission
  * — no manual "remove this item from my local list" code needed anywhere.
+ *
+ * @param viewModel Supplies saved jobs and handles bookmark changes.
+ * @param onJobClick Called with the selected job identifier to open its details.
  */
 @Composable
 fun SavedJobsScreen(

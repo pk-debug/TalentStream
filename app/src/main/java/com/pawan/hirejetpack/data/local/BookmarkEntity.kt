@@ -14,6 +14,8 @@ import androidx.room.PrimaryKey
  * to a `Set<String>` before returning anything upward; nothing above the
  * `data` layer ever sees a `BookmarkEntity`. Only `jobId` is stored —
  * Room requires a primary key even for a table this simple.
+ *
+ * @property jobId Identifier of the bookmarked job and this row's primary key.
  */
 @Entity(tableName = "bookmarks")
 data class BookmarkEntity(

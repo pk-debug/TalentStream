@@ -15,6 +15,7 @@ import org.junit.Assert.*
  */
 @RunWith(AndroidJUnit4::class)
 class ExampleInstrumentedTest {
+    /** Confirms the installed app exposes the expected Android package name. */
     @Test
     fun useAppContext() {
         // Context of the app under test.

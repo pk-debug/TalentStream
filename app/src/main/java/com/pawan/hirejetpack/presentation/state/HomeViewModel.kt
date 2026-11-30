@@ -28,6 +28,8 @@ import kotlinx.coroutines.launch
  * changed — `combine`, `debounce`, `distinctUntilChanged`, `stateIn` all
  * work exactly as before, because [BookmarkRepository.bookmarkedIds] is
  * still just a `Flow<Set<String>>` either way.
+ *
+ * @param bookmarkRepository Reads and updates the user's saved jobs.
  */
 @OptIn(FlowPreview::class)
 class HomeViewModel(
@@ -57,10 +59,23 @@ class HomeViewModel(
 
     val recentSearches: StateFlow<List<String>> = _recentSearches
 
+    /**
+     * Updates the text used to filter jobs; results update after the search debounce.
+     *
+     * @param query Current text entered in the search field.
+     */
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
     }
 
+    /**
+     * Adds a non-blank submitted query to the front of the recent-search list.
+     *
+     * Repeating a query moves it to the front, and only the five newest entries
+     * are kept.
+     *
+     * @param query Search text submitted by the user.
+     */
     fun onSearchTriggered(query: String) {
         if (query.isNotBlank()) {
             val current = _recentSearches.value.toMutableList()
@@ -70,22 +85,28 @@ class HomeViewModel(
         }
     }
 
+    /** Clears the active query so all jobs can be shown again. */
     fun onClearSearch() {
         _searchQuery.value = ""
     }
 
+    /**
+     * Adds a tag to, or removes it from, the active job filters.
+     *
+     * @param tag Tag whose selected state should change.
+     */
     fun toggleTag(tag: String) {
         val current = _selectedTags.value
         _selectedTags.value = if (tag in current) current - tag else current + tag
     }
 
     /**
-     * `toggleBookmark` is now `suspend` underneath (it hits Room), so this
-     * function launches it in [viewModelScope] rather than calling it
-     * directly — the UI-facing method signature (`fun toggleBookmark(jobId:
-     * String)`, no `suspend`) stays exactly the same as before Room
-     * existed, which is why [com.pawan.hirejetpack.presentation.ui.home.HomeScreen]
-     * needed zero changes for this feature.
+     * Toggles a job's saved status without blocking the UI.
+     *
+     * The repository call may suspend while it updates storage, so it runs in
+     * [viewModelScope].
+     *
+     * @param jobId Identifier of the job to save or unsave.
      */
     fun toggleBookmark(jobId: String) {
         viewModelScope.launch {
@@ -93,6 +114,18 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Creates the screen state by applying the query and selected-tag filters.
+     *
+     * A job must match the text and, when tags are selected, at least one of
+     * those tags. Bookmark identifiers and all available tags are included so
+     * the screen can render the complete filter and card state.
+     *
+     * @param query Text used to match job titles, companies, locations, and tags.
+     * @param selectedTags Tags a job must match when the set is not empty.
+     * @param bookmarkedIds Identifiers of jobs currently saved by the user.
+     * @return The combined state needed to render the Home screen.
+     */
     private fun buildUiState(
         query: String,
         selectedTags: Set<String>,

@@ -24,7 +24,16 @@ import com.pawan.hirejetpack.domain.UserProfile
 import com.pawan.hirejetpack.domain.usecase.CalculateSkillMatchUseCase
 
 /**
- * [JobCard] — one row in the job feed with Skill Match % badge and wrapping skill chips.
+ * Displays one job with its key details, skill-match estimate, tags, and bookmark control.
+ *
+ * The match is remembered by job identifier so recomposition of the same card
+ * does not recalculate it. Selecting the card and bookmark icon invoke separate
+ * callbacks.
+ *
+ * @param job Job information shown in the card.
+ * @param isBookmarked Whether the saved icon should appear selected.
+ * @param onClick Called when the card body is selected.
+ * @param onBookmarkClick Called when the bookmark control is selected.
  */
 @Composable
 fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClick: () -> Unit) {

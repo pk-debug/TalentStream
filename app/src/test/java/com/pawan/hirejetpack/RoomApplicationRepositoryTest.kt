@@ -12,7 +12,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Verifies that the Room-backed application repository handles duplicate
+ * application inserts without replacing the existing record.
+ */
 class RoomApplicationRepositoryTest {
+    /** Reports a duplicate as a failure while making one insert attempt. */
     @Test
     fun duplicateApplicationsAreNotReplaced() = runBlocking {
         val dao = mockk<ApplicationDao>()

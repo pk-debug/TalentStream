@@ -5,7 +5,12 @@ import com.pawan.hirejetpack.domain.Job
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Checks that the local retrieval engine can find jobs using their indexed
+ * descriptions and skills.
+ */
 class VectorSearchEngineTest {
+    /** Finds the indexed Nagarro role from a query containing its key skills. */
     @Test
     fun searchFindsIndexedStaffAndroidRole() {
         val job = Job(

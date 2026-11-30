@@ -21,6 +21,10 @@ import kotlinx.coroutines.launch
  * Persisted Application Status:
  * Backed by [ApplicationRepository] and [BookmarkRepository] via Room database,
  * ensuring application status and bookmarks survive process death.
+ *
+ * @param savedStateHandle Supplies the job identifier from the navigation route.
+ * @param bookmarkRepository Reads and updates the user's saved jobs.
+ * @param applicationRepository Reads and updates application records.
  */
 class JobDetailViewModel(
     savedStateHandle: SavedStateHandle,
@@ -74,7 +78,11 @@ class JobDetailViewModel(
     }
 
     /**
-     * Submits an application for the currently loaded job via a suspend repository call.
+     * Submits an application for the loaded job and updates its visible status.
+     *
+     * The call is ignored unless the job is loaded and its status is Idle or
+     * Failed. It first shows Submitting, then records Applied or a readable
+     * failure message when the repository finishes.
      */
     fun applyToJob() {
         val currentState = _uiState.value
@@ -109,6 +117,11 @@ class JobDetailViewModel(
         }
     }
 
+    /**
+     * Toggles the loaded job's saved status using the repository.
+     *
+     * Does nothing when the route did not contain a valid job.
+     */
     fun toggleBookmark() {
         job?.let {
             viewModelScope.launch {

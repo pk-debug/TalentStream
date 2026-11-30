@@ -19,7 +19,9 @@ import org.json.JSONObject
 import java.io.IOException
 
 /**
- * [LlmProvider] — supported Generative AI backends.
+ * AI response providers that can be selected in the app.
+ *
+ * @property displayName Label suitable for displaying the provider in the UI.
  */
 enum class LlmProvider(val displayName: String) {
     LOCAL_AGENT("On-Device Demo Agent (Offline)"),
@@ -27,18 +29,31 @@ enum class LlmProvider(val displayName: String) {
     OPENAI("OpenAI Chat Completions (SSE Streaming)")
 }
 
+/**
+ * Identifies who sent one message in a conversation with an AI provider.
+ */
 enum class LlmMessageRole {
     USER,
     ASSISTANT
 }
 
+/**
+ * One earlier user or assistant message supplied as conversation context.
+ *
+ * @property role Who sent the message.
+ * @property content Text of the message.
+ */
 data class LlmConversationMessage(
     val role: LlmMessageRole,
     val content: String
 )
 
 /**
- * [LlmConfig] — runtime configuration for the AI Copilot.
+ * Settings needed to request an AI response.
+ *
+ * @property provider Service to use, defaulting to the offline local agent.
+ * @property apiKey Credential required by live providers.
+ * @property model Provider-specific model name.
  */
 data class LlmConfig(
     val provider: LlmProvider = LlmProvider.LOCAL_AGENT,
@@ -47,18 +62,31 @@ data class LlmConfig(
 )
 
 /**
- * [LlmStreamingClient] — streams Generative AI responses token-by-token as a
- * cold Kotlin [Flow<String>] using OkHttp Server-Sent Events (SSE).
+ * Streams responses from supported AI services as a cold [Flow] of text chunks.
  *
  * Supports:
  * - Google Gemini `streamGenerateContent?alt=sse` with its API key sent in a header
  * - OpenAI `/v1/chat/completions` with `stream = true`
+ *
+ * @param okHttpClient HTTP client used to make requests and read streaming responses.
  */
 class LlmStreamingClient(
     private val okHttpClient: OkHttpClient = NetworkClient.okHttpClient
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    /**
+     * Requests a streamed response from the configured live provider.
+     *
+     * The returned flow performs work when collected and runs its request work
+     * on the IO dispatcher. Local-agent responses are generated elsewhere.
+     *
+     * @param config Provider, API key, and model settings.
+     * @param systemPrompt Instructions that guide the AI response.
+     * @param userPrompt Current user request.
+     * @param conversationHistory Earlier messages to include as context.
+     * @return A flow that emits response text chunks as they arrive.
+     */
     fun streamCompletion(
         config: LlmConfig,
         systemPrompt: String,
@@ -80,6 +108,15 @@ class LlmStreamingClient(
         }
     }.flowOn(Dispatchers.IO)
 
+    /**
+     * Builds a Gemini streaming request and associates it with the Gemini parser.
+     *
+     * @param config Gemini model and API key settings.
+     * @param systemPrompt Instructions for the model.
+     * @param userPrompt Current user request.
+     * @param conversationHistory Earlier conversation messages.
+     * @return A flow of text chunks parsed from Gemini's server-sent events.
+     */
     private fun streamGeminiSse(
         config: LlmConfig,
         systemPrompt: String,
@@ -105,6 +142,15 @@ class LlmStreamingClient(
         return streamSse(request, "Gemini", ::parseGeminiChunk)
     }
 
+    /**
+     * Builds an OpenAI streaming request and associates it with the OpenAI parser.
+     *
+     * @param config OpenAI model and API key settings.
+     * @param systemPrompt Instructions for the model.
+     * @param userPrompt Current user request.
+     * @param conversationHistory Earlier conversation messages.
+     * @return A flow of text chunks parsed from OpenAI's server-sent events.
+     */
     private fun streamOpenAiSse(
         config: LlmConfig,
         systemPrompt: String,
@@ -127,6 +173,17 @@ class LlmStreamingClient(
         return streamSse(request, "OpenAI", ::parseOpenAiChunk)
     }
 
+    /**
+     * Reads an HTTP response line-by-line and emits parsed SSE data chunks.
+     *
+     * The request is cancelled when collection ends; HTTP errors and read
+     * failures close the flow with an exception.
+     *
+     * @param request HTTP request to execute.
+     * @param providerName Name included in error messages.
+     * @param parseChunk Converts one event's JSON data into response text.
+     * @return A flow of non-empty text chunks from the response.
+     */
     private fun streamSse(
         request: Request,
         providerName: String,
@@ -134,10 +191,22 @@ class LlmStreamingClient(
     ): Flow<String> = callbackFlow {
         val call = okHttpClient.newCall(request)
         call.enqueue(object : Callback {
+            /**
+             * Closes the response flow when OkHttp cannot complete the request.
+             *
+             * @param call Failed HTTP call.
+             * @param e Cause reported by OkHttp.
+             */
             override fun onFailure(call: Call, e: IOException) {
                 close(e)
             }
 
+            /**
+             * Reads and parses server-sent events from a successful HTTP response.
+             *
+             * @param call HTTP call that received the response.
+             * @param response Response whose body contains streaming event lines.
+             */
             override fun onResponse(call: Call, response: Response) {
                 try {
                     response.use {
@@ -172,6 +241,14 @@ class LlmStreamingClient(
         awaitClose { call.cancel() }
     }
 
+    /**
+     * Extracts generated text from one Gemini streaming JSON event.
+     *
+     * Missing or malformed content is treated as an empty chunk.
+     *
+     * @param jsonStr Event data in JSON form.
+     * @return Text from the first candidate's first part, or an empty string.
+     */
     internal fun parseGeminiChunk(jsonStr: String): String {
         return runCatching {
             val root = JSONObject(jsonStr)
@@ -184,6 +261,14 @@ class LlmStreamingClient(
         }.getOrDefault("")
     }
 
+    /**
+     * Extracts generated text from one OpenAI streaming JSON event.
+     *
+     * Missing or malformed content is treated as an empty chunk.
+     *
+     * @param jsonStr Event data in JSON form.
+     * @return Text from the first choice's delta, or an empty string.
+     */
     internal fun parseOpenAiChunk(jsonStr: String): String {
         return runCatching {
             val root = JSONObject(jsonStr)
@@ -194,6 +279,15 @@ class LlmStreamingClient(
         }.getOrDefault("")
     }
 
+    /**
+     * Builds Gemini's contents array from earlier messages and the current prompt.
+     *
+     * Gemini calls assistant messages `model` messages in its request format.
+     *
+     * @param conversationHistory Earlier conversation messages.
+     * @param userPrompt Current user message, appended last.
+     * @return JSON array in Gemini's expected content format.
+     */
     internal fun buildGeminiContents(
         conversationHistory: List<LlmConversationMessage>,
         userPrompt: String
@@ -212,6 +306,14 @@ class LlmStreamingClient(
         )
     }
 
+    /**
+     * Builds OpenAI's messages array, including the system prompt and conversation.
+     *
+     * @param systemPrompt Instructions sent as the system message.
+     * @param conversationHistory Earlier user and assistant messages.
+     * @param userPrompt Current user message, appended last.
+     * @return JSON array in OpenAI's expected messages format.
+     */
     internal fun buildOpenAiMessages(
         systemPrompt: String,
         conversationHistory: List<LlmConversationMessage>,

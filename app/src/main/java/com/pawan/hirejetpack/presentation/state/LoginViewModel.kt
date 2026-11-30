@@ -29,7 +29,14 @@ class LoginViewModel : ViewModel() {
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     /**
-     * Simulates authentication request using Coroutines.
+     * Checks the entered values and runs the app's sample sign-in flow.
+     *
+     * Empty values immediately produce an error. Otherwise this method shows
+     * Loading, waits to simulate a network request, and then publishes a sample
+     * signed-in profile using the supplied email.
+     *
+     * @param email Email address entered on the login screen.
+     * @param pass Password entered on the login screen.
      */
     fun performLogin(email: String, pass: String) {
         if (email.isBlank() || pass.isBlank()) {
@@ -53,6 +60,7 @@ class LoginViewModel : ViewModel() {
         }
     }
 
+    /** Returns the login state to Idle, for example after the user logs out. */
     fun resetState() {
         _uiState.value = LoginUiState.Idle
     }

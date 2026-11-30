@@ -6,9 +6,14 @@ import com.pawan.hirejetpack.data.remote.LlmMessageRole
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Checks how [LlmStreamingClient] reads provider responses and prepares
+ * conversation history for requests.
+ */
 class LlmStreamingClientTest {
     private val client = LlmStreamingClient()
 
+    /** Reads the text delta from an OpenAI streaming response event. */
     @Test
     fun parsesOpenAiContentDelta() {
         val text = client.parseOpenAiChunk(
@@ -18,6 +23,7 @@ class LlmStreamingClientTest {
         assertEquals("Hello", text)
     }
 
+    /** Reads the generated text from a Gemini streaming response event. */
     @Test
     fun parsesGeminiTextDelta() {
         val text = client.parseGeminiChunk(
@@ -27,6 +33,7 @@ class LlmStreamingClientTest {
         assertEquals("Hello", text)
     }
 
+    /** Keeps earlier OpenAI conversation turns in their original order. */
     @Test
     fun serializesConversationHistoryForOpenAiInTurnOrder() {
         val messages = client.buildOpenAiMessages(
@@ -44,6 +51,7 @@ class LlmStreamingClientTest {
         assertEquals("Follow-up", messages.getJSONObject(3).getString("content"))
     }
 
+    /** Uses Gemini's `model` role for messages written by the assistant. */
     @Test
     fun mapsAssistantTurnsToGeminiModelRole() {
         val contents = client.buildGeminiContents(

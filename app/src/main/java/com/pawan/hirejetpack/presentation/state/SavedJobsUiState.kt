@@ -9,6 +9,8 @@ import com.pawan.hirejetpack.domain.Job
  * definition of how it's built (see [SavedJobsViewModel]).
  */
 data class SavedJobsUiState(
+    /** Jobs currently saved by the user. */
     val jobs: List<Job> = emptyList(),
+    /** Whether saved jobs are still being loaded from storage. */
     val isLoading: Boolean = true
 )

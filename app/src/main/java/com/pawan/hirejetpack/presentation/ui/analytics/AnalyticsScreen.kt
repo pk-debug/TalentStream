@@ -12,6 +12,14 @@ import androidx.fragment.app.FragmentActivity
 import com.pawan.hirejetpack.HireJetpackApp
 import io.flutter.embedding.android.FlutterFragment
 
+/**
+ * Shows the Flutter-based market analytics page inside the Compose app.
+ *
+ * The cached engine is reused when creating the fragment, and is not destroyed
+ * when this screen is left.
+ *
+ * @param onBack Called when the top-bar back button is selected.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticsScreen(

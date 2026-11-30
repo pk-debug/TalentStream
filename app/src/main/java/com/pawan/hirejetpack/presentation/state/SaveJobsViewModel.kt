@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
  * changed — `map` and `stateIn` still work exactly as before, because
  * [BookmarkRepository.bookmarkedIds] is still just a `Flow<Set<String>>`
  * either way.
+ *
+ * @param bookmarkRepository Supplies the saved-job identifiers and handles bookmark changes.
  */
 class SavedJobsViewModel(
     private val bookmarkRepository: BookmarkRepository
@@ -43,6 +45,11 @@ class SavedJobsViewModel(
             initialValue = SavedJobsUiState(isLoading = true)
         )
 
+    /**
+     * Toggles a job's saved status and lets the observed list update from storage.
+     *
+     * @param jobId Identifier of the job to save or remove from saved jobs.
+     */
     fun toggleBookmark(jobId: String) {
         viewModelScope.launch {
             bookmarkRepository.toggleBookmark(jobId)
