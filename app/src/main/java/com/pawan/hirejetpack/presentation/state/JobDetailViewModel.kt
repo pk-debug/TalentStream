@@ -7,6 +7,7 @@ import com.pawan.hirejetpack.data.ApplicationRepository
 import com.pawan.hirejetpack.data.BookmarkRepository
 import com.pawan.hirejetpack.data.JobRepository
 import com.pawan.hirejetpack.domain.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,7 +32,7 @@ class JobDetailViewModel(
     private val job: Job? = jobId?.let { JobRepository.getJobById(it) }
 
     private val _uiState = MutableStateFlow<JobDetailUiState>(
-        if (job != null) JobDetailUiState.Found(job) else JobDetailUiState.NotFound
+        if (job != null) JobDetailUiState.Loading else JobDetailUiState.NotFound
     )
     val uiState: StateFlow<JobDetailUiState> = _uiState.asStateFlow()
 
@@ -47,11 +48,25 @@ class JobDetailViewModel(
                     isBookmarked to isApplied
                 }.collect { (isBookmarked, isApplied) ->
                     val current = _uiState.value
-                    if (current is JobDetailUiState.Found) {
-                        _uiState.value = current.copy(
+                    _uiState.value = when (current) {
+                        JobDetailUiState.Loading -> JobDetailUiState.Found(
+                            job = job,
                             isBookmarked = isBookmarked,
-                            applicationStatus = if (isApplied) ApplicationStatus.Applied else current.applicationStatus
+                            applicationStatus = if (isApplied) {
+                                ApplicationStatus.Applied
+                            } else {
+                                ApplicationStatus.Idle
+                            }
                         )
+                        is JobDetailUiState.Found -> current.copy(
+                            isBookmarked = isBookmarked,
+                            applicationStatus = if (isApplied) {
+                                ApplicationStatus.Applied
+                            } else {
+                                current.applicationStatus
+                            }
+                        )
+                        JobDetailUiState.NotFound -> current
                     }
                 }
             }
@@ -64,18 +79,31 @@ class JobDetailViewModel(
     fun applyToJob() {
         val currentState = _uiState.value
         if (currentState !is JobDetailUiState.Found) return
-        if (currentState.applicationStatus != ApplicationStatus.Idle) return
+        if (
+            currentState.applicationStatus != ApplicationStatus.Idle &&
+            currentState.applicationStatus !is ApplicationStatus.Failed
+        ) return
 
         _uiState.value = currentState.copy(applicationStatus = ApplicationStatus.Submitting)
 
         viewModelScope.launch {
-            val result = applicationRepository.applyToJob(currentState.job.id)
+            val result = try {
+                applicationRepository.applyToJob(currentState.job.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
             val latest = _uiState.value
             if (latest is JobDetailUiState.Found) {
                 _uiState.value = if (result.isSuccess) {
                     latest.copy(applicationStatus = ApplicationStatus.Applied)
                 } else {
-                    latest.copy(applicationStatus = ApplicationStatus.Idle)
+                    latest.copy(
+                        applicationStatus = ApplicationStatus.Failed(
+                            result.exceptionOrNull()?.message ?: "Application could not be submitted."
+                        )
+                    )
                 }
             }
         }

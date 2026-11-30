@@ -26,8 +26,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.pawan.hirejetpack.data.ThemeRepository
 import com.pawan.hirejetpack.presentation.state.LoginUiState
 import com.pawan.hirejetpack.presentation.state.LoginViewModel
@@ -50,11 +52,15 @@ fun ProfileScreenContent(
     onLogout: () -> Unit,
     onAnalyticsClick: () -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val isDarkMode by ThemeRepository.isDarkMode.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isDarkMode by ThemeRepository.isDarkMode.collectAsStateWithLifecycle()
     val user = (uiState as? LoginUiState.Success)?.user
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
         // ... (Gradient header remains the same)
         Box(
             modifier = Modifier

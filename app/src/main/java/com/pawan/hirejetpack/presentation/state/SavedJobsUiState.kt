@@ -9,5 +9,6 @@ import com.pawan.hirejetpack.domain.Job
  * definition of how it's built (see [SavedJobsViewModel]).
  */
 data class SavedJobsUiState(
-    val jobs: List<Job> = emptyList()
+    val jobs: List<Job> = emptyList(),
+    val isLoading: Boolean = true
 )

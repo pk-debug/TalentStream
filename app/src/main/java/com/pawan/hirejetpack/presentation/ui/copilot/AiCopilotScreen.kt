@@ -7,37 +7,61 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
 import com.pawan.hirejetpack.data.remote.LlmProvider
 import com.pawan.hirejetpack.presentation.state.AiCopilotViewModel
 import com.pawan.hirejetpack.presentation.state.CopilotMessage
 
+@OptIn(FlowPreview::class)
 @Composable
 fun AiCopilotScreen(
     viewModel: AiCopilotViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var inputText by remember { mutableStateOf("") }
     var showSettingsDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val latestUiState by rememberUpdatedState(uiState)
 
-    LaunchedEffect(uiState.messages.size, uiState.messages.lastOrNull()?.text?.length) {
-        if (uiState.messages.isNotEmpty()) {
-            listState.animateScrollToItem(uiState.messages.lastIndex)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            latestUiState.messages.lastOrNull()?.let { it.id to it.text.length }
+        }
+            .distinctUntilChanged()
+            .debounce(100)
+            .collect {
+                val lastIndex = latestUiState.messages.lastIndex
+                if (lastIndex >= 0) listState.scrollToItem(lastIndex)
+            }
+    }
+
+    val submitPrompt: () -> Unit = {
+        if (!uiState.isRunning && inputText.isNotBlank()) {
+            val toSend = inputText
+            inputText = ""
+            viewModel.sendPrompt(toSend)
         }
     }
 
@@ -140,17 +164,21 @@ fun AiCopilotScreen(
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Ask MCP + RAG Copilot...") },
                 singleLine = true,
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(24.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { submitPrompt() })
             )
             FilledIconButton(
                 onClick = {
-                    val toSend = inputText
-                    inputText = ""
-                    viewModel.sendPrompt(toSend)
+                    if (uiState.isRunning) viewModel.cancelPrompt() else submitPrompt()
                 },
-                enabled = inputText.isNotBlank() && !uiState.isRunning
+                enabled = uiState.isRunning || inputText.isNotBlank()
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                if (uiState.isRunning) {
+                    Icon(Icons.Filled.Stop, contentDescription = "Stop response")
+                } else {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                }
             }
         }
     }

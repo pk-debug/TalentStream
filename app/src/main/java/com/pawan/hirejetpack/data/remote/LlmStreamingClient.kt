@@ -1,15 +1,22 @@
 package com.pawan.hirejetpack.data.remote
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 
 /**
  * [LlmProvider] — supported Generative AI backends.
@@ -78,7 +85,7 @@ class LlmStreamingClient(
         systemPrompt: String,
         userPrompt: String,
         conversationHistory: List<LlmConversationMessage>
-    ): Flow<String> = flow {
+    ): Flow<String> {
         val model = config.model.ifBlank { "gemini-2.5-flash" }
         val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse"
 
@@ -95,21 +102,7 @@ class LlmStreamingClient(
             .post(payload.toString().toRequestBody(jsonMediaType))
             .build()
 
-        okHttpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IllegalStateException("Gemini API error: HTTP ${response.code}")
-            }
-            val source = response.body?.source() ?: return@use
-            while (!source.exhausted()) {
-                val line = source.readUtf8Line() ?: break
-                if (line.startsWith("data: ")) {
-                    val jsonStr = line.removePrefix("data: ").trim()
-                    if (jsonStr.isEmpty() || jsonStr == "[DONE]") continue
-                    val chunk = parseGeminiChunk(jsonStr)
-                    if (chunk.isNotEmpty()) emit(chunk)
-                }
-            }
-        }
+        return streamSse(request, "Gemini", ::parseGeminiChunk)
     }
 
     private fun streamOpenAiSse(
@@ -117,7 +110,7 @@ class LlmStreamingClient(
         systemPrompt: String,
         userPrompt: String,
         conversationHistory: List<LlmConversationMessage>
-    ): Flow<String> = flow {
+    ): Flow<String> {
         val model = config.model.ifBlank { "gpt-4o-mini" }
         val payload = JSONObject().apply {
             put("model", model)
@@ -131,22 +124,52 @@ class LlmStreamingClient(
             .post(payload.toString().toRequestBody(jsonMediaType))
             .build()
 
-        okHttpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IllegalStateException("OpenAI API error: HTTP ${response.code}")
+        return streamSse(request, "OpenAI", ::parseOpenAiChunk)
+    }
+
+    private fun streamSse(
+        request: Request,
+        providerName: String,
+        parseChunk: (String) -> String
+    ): Flow<String> = callbackFlow {
+        val call = okHttpClient.newCall(request)
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                close(e)
             }
-            val source = response.body?.source() ?: return@use
-            while (!source.exhausted()) {
-                val line = source.readUtf8Line() ?: break
-                if (line.startsWith("data: ")) {
-                    val jsonStr = line.removePrefix("data: ").trim()
-                    if (jsonStr == "[DONE]") break
-                    if (jsonStr.isEmpty()) continue
-                    val chunk = parseOpenAiChunk(jsonStr)
-                    if (chunk.isNotEmpty()) emit(chunk)
+
+            override fun onResponse(call: Call, response: Response) {
+                try {
+                    response.use {
+                        if (!it.isSuccessful) {
+                            close(IllegalStateException("$providerName API error: HTTP ${it.code}"))
+                            return@use
+                        }
+                        val source = it.body?.source()
+                        if (source == null) {
+                            close(IllegalStateException("$providerName API returned an empty response."))
+                            return@use
+                        }
+                        while (!call.isCanceled()) {
+                            val line = source.readUtf8Line() ?: break
+                            if (!line.startsWith("data: ")) continue
+                            val data = line.removePrefix("data: ").trim()
+                            if (data.isEmpty()) continue
+                            if (data == "[DONE]") break
+
+                            val chunk = parseChunk(data)
+                            if (chunk.isNotEmpty() && trySendBlocking(chunk).isFailure) {
+                                return@use
+                            }
+                        }
+                        close()
+                    }
+                } catch (e: IOException) {
+                    close(e)
                 }
             }
-        }
+        })
+        awaitClose { call.cancel() }
     }
 
     internal fun parseGeminiChunk(jsonStr: String): String {

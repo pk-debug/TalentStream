@@ -4,14 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -20,7 +16,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -30,37 +25,54 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pawan.hirejetpack.presentation.state.HomeViewModel
 
 /**
  * [HomeScreenContent] — the Job Feed tab's body: search bar + filters + job list.
  *
- * Staff note: Added a [FilterChip] row and [SearchHistory] display.
+ * The search input is state-hoisted so selecting or clearing a recent query
+ * always keeps the text field and filtered results in sync.
  */
 @Composable
 fun HomeScreenContent(
     viewModel: HomeViewModel,
     onJobClick: (String) -> Unit
 ) {
-    val homeState by viewModel.uiState.collectAsState()
-    val recentSearches by viewModel.recentSearches.collectAsState()
+    val homeState by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchText by viewModel.searchText.collectAsStateWithLifecycle()
+    val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.fillMaxSize()) {
         JobSearchField(
+            value = searchText,
             onQueryChanged = viewModel::onSearchQueryChanged,
             onSearchTriggered = viewModel::onSearchTriggered,
             onClear = viewModel::onClearSearch
         )
+
+        if (homeState.searchQuery.isBlank() && recentSearches.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(recentSearches) { query ->
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            viewModel.onSearchQueryChanged(query)
+                            viewModel.onSearchTriggered(query)
+                        },
+                        label = { Text(query) }
+                    )
+                }
+            }
+        }
 
         // Filter Tags Row
         LazyRow(
@@ -89,10 +101,17 @@ fun HomeScreenContent(
             }
         }
 
+        Text(
+            text = "${homeState.jobs.size} roles",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.outline
+        )
+
         when {
             homeState.jobs.isNotEmpty() -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -107,73 +126,21 @@ fun HomeScreenContent(
                 }
             }
 
-            homeState.searchQuery.isBlank() && recentSearches.isNotEmpty() -> {
-                SearchHistory(
-                    history = recentSearches,
-                    onSearchClick = { query ->
-                        viewModel.onSearchQueryChanged(query)
-                        viewModel.onSearchTriggered(query)
-                    }
-                )
-            }
-
             homeState.searchQuery.isNotBlank() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text("No jobs match \"${homeState.searchQuery}\".")
                 }
             }
 
             else -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No jobs available right now.")
-                }
-            }
-        }
-    }
-}
-
-/**
- * [SearchHistory] — shows recent search terms.
- */
-@Composable
-private fun SearchHistory(
-    history: List<String>,
-    onSearchClick: (String) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Text(
-            text = "Recent Searches",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        history.forEach { query ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Default.History,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                IconButton(
-                    onClick = { onSearchClick(query) },
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = query,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Text("No jobs available right now.")
                 }
             }
         }
@@ -185,16 +152,14 @@ private fun SearchHistory(
  */
 @Composable
 private fun JobSearchField(
+    value: String,
     onQueryChanged: (String) -> Unit,
     onSearchTriggered: (String) -> Unit,
     onClear: () -> Unit
 ) {
-    var text by remember { mutableStateOf("") }
-
     OutlinedTextField(
-        value = text,
+        value = value,
         onValueChange = {
-            text = it
             onQueryChanged(it)
         },
         modifier = Modifier
@@ -205,9 +170,8 @@ private fun JobSearchField(
         shape = RoundedCornerShape(12.dp),
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
-            if (text.isNotEmpty()) {
+            if (value.isNotEmpty()) {
                 IconButton(onClick = {
-                    text = ""
                     onClear()
                 }) {
                     Icon(Icons.Filled.Clear, contentDescription = "Clear search")
@@ -216,7 +180,7 @@ private fun JobSearchField(
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = {
-            onSearchTriggered(text)
+            onSearchTriggered(value)
         })
     )
 }

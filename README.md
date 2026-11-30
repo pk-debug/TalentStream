@@ -199,6 +199,15 @@ com.pawan.hirejetpack/
 | **Single Source of Truth** | Both bookmarks and applications are stored in Room SQLite. When a user applies or bookmarks from `JobDetailScreen`, the `Flow` emits updates that immediately update `HomeScreen`, `SavedJobsScreen`, and `ApplicationsScreen`. |
 | **Separation of Concerns** | Cold start work is deferred off the main thread (`by lazy` in `AppContainer` and `IdleHandler` in `HireJetpackApp`), separating startup speed from feature initialization. |
 
+### Coroutines and Flow lifecycle
+
+- Room queries expose `Flow`; repositories map entities into domain-facing streams, while Room's `suspend` DAO writes use Room's query executor instead of blocking the UI thread.
+- ViewModels expose read-only `StateFlow`. Screen state derived from multiple streams uses `combine` and `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ...)`.
+- Compose collects these state flows with `collectAsStateWithLifecycle`, so collection pauses when the host lifecycle is stopped.
+- Job search keeps the typed text immediately in a `StateFlow` and debounces the filtering input for 300 ms to avoid recomputing on every keystroke.
+- LLM SSE uses OkHttp callbacks bridged through `callbackFlow`; `awaitClose` cancels the HTTP call when generation is stopped or its collector is cancelled. The Copilot lets the user stop a response.
+- Application writes expose submitting, success, and retryable failure states. Cancellation exceptions are rethrown rather than converted into application errors.
+
 ### 2. Multi-Module Architecture Blueprint
 
 As the application scales, the codebase can be split into dedicated Gradle modules:

@@ -31,12 +31,13 @@ class ApplicationsViewModel(
         ApplicationsUiState(
             jobs = allJobs.filter { it.id in appliedIds },
             bookmarkedIds = bookmarkedIds,
-            stagesByJobId = stages
+            stagesByJobId = stages,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ApplicationsUiState()
+        initialValue = ApplicationsUiState(isLoading = true)
     )
 
     fun toggleBookmark(jobId: String) {

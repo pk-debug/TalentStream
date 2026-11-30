@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pawan.hirejetpack.domain.UserProfile
 import com.pawan.hirejetpack.domain.usecase.CalculateSkillMatchUseCase
 import com.pawan.hirejetpack.presentation.state.ApplicationStatus
@@ -51,7 +51,7 @@ fun JobDetailScreen(
     viewModel: JobDetailViewModel,
     onBack: () -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -299,6 +299,20 @@ fun JobDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Applied")
+                            }
+                        }
+
+                        is ApplicationStatus.Failed -> {
+                            Text(
+                                text = state.applicationStatus.message,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(
+                                onClick = viewModel::applyToJob,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Try again")
                             }
                         }
                     }

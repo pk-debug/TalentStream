@@ -2,8 +2,8 @@ package com.pawan.hirejetpack
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import com.pawan.hirejetpack.data.ThemeRepository
@@ -35,7 +35,7 @@ class MainActivity : FragmentActivity() {
          * replacing traditional XML layout inflation (`setContentView`).
          */
         setContent {
-            val isDarkMode by ThemeRepository.isDarkMode.collectAsState()
+            val isDarkMode by ThemeRepository.isDarkMode.collectAsStateWithLifecycle()
             
             HirejetpackTheme(darkTheme = isDarkMode) {
                 AppNavigation()

@@ -9,5 +9,6 @@ import com.pawan.hirejetpack.domain.Job
 data class ApplicationsUiState(
     val jobs: List<Job> = emptyList(),
     val bookmarkedIds: Set<String> = emptySet(),
-    val stagesByJobId: Map<String, ApplicationStage> = emptyMap()
+    val stagesByJobId: Map<String, ApplicationStage> = emptyMap(),
+    val isLoading: Boolean = true
 )

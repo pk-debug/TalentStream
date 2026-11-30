@@ -17,4 +17,5 @@ sealed interface ApplicationStatus {
     object Idle : ApplicationStatus
     object Submitting : ApplicationStatus
     object Applied : ApplicationStatus
+    data class Failed(val message: String) : ApplicationStatus
 }

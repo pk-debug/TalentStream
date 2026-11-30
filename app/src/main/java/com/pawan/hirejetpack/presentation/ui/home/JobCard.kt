@@ -3,7 +3,6 @@
 package com.pawan.hirejetpack.presentation.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pawan.hirejetpack.domain.Job
 import com.pawan.hirejetpack.domain.UserProfile
@@ -36,9 +36,8 @@ fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClic
     }
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = RoundedCornerShape(14.dp)
     ) {
@@ -59,8 +58,19 @@ fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClic
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(job.title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                    Text("${job.company} • ${job.domain}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        job.title,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${job.company} • ${job.domain}",
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -93,12 +103,20 @@ fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClic
                     tint = MaterialTheme.colorScheme.outline
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(job.location, style = MaterialTheme.typography.bodySmall)
-                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    job.location,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     job.salary,
                     style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -109,7 +127,18 @@ fun JobCard(job: Job, isBookmarked: Boolean, onClick: () -> Unit, onBookmarkClic
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     job.tags.forEach { tag ->
-                        AssistChip(onClick = {}, label = { Text(tag, style = MaterialTheme.typography.labelSmall) })
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                tag,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }

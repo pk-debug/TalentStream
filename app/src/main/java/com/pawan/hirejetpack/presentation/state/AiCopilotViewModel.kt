@@ -59,6 +59,23 @@ class AiCopilotViewModel(
         }
     }
 
+    fun cancelPrompt() {
+        activeJob?.cancel()
+        activeJob = null
+        _uiState.update { state ->
+            val lastMessage = state.messages.lastOrNull()
+            state.copy(
+                isRunning = false,
+                statusText = null,
+                messages = if (lastMessage?.isStreaming == true) {
+                    state.messages.dropLast(1) + lastMessage.copy(isStreaming = false)
+                } else {
+                    state.messages
+                }
+            )
+        }
+    }
+
     fun sendPrompt(prompt: String) {
         val trimmed = prompt.trim()
         if (trimmed.isEmpty() || _uiState.value.isRunning) return

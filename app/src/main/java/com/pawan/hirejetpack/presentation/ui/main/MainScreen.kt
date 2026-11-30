@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pawan.hirejetpack.presentation.rememberAppViewModelFactory
 import com.pawan.hirejetpack.presentation.state.AiCopilotViewModel
 import com.pawan.hirejetpack.presentation.state.ApplicationsViewModel
@@ -47,7 +48,7 @@ fun MainScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    val loginState by loginViewModel.uiState.collectAsState()
+    val loginState by loginViewModel.uiState.collectAsStateWithLifecycle()
     val currentUser = (loginState as? LoginUiState.Success)?.user
 
     ModalNavigationDrawer(
@@ -61,8 +62,10 @@ fun MainScreen(
                     scope.launch { drawerState.close() }
                 },
                 onLogoutClick = {
-                    scope.launch { drawerState.close() }
-                    onLogout()
+                    scope.launch {
+                        drawerState.close()
+                        onLogout()
+                    }
                 }
             )
         }

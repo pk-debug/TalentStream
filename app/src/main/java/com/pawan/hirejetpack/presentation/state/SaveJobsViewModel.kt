@@ -32,12 +32,15 @@ class SavedJobsViewModel(
 
     val uiState: StateFlow<SavedJobsUiState> = bookmarkRepository.bookmarkedIds
         .map { bookmarkedIds ->
-            SavedJobsUiState(jobs = allJobs.filter { it.id in bookmarkedIds })
+            SavedJobsUiState(
+                jobs = allJobs.filter { it.id in bookmarkedIds },
+                isLoading = false
+            )
         }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SavedJobsUiState()
+            initialValue = SavedJobsUiState(isLoading = true)
         )
 
     fun toggleBookmark(jobId: String) {
