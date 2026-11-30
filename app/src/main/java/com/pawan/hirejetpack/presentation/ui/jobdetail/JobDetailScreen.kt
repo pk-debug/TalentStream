@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.pawan.hirejetpack.presentation.ui.jobdetail
 
 import androidx.compose.foundation.background
@@ -95,6 +97,12 @@ fun JobDetailScreen(
 
             is JobDetailUiState.Found -> {
                 val job = state.job
+                val skillMatch = remember(job.id) {
+                    CalculateSkillMatchUseCase().invoke(
+                        candidateSkills = UserProfile("", "", "").skills,
+                        job = job
+                    )
+                }
                 var showConfirmDialog by remember { mutableStateOf(false) }
 
                 if (showConfirmDialog) {
@@ -123,6 +131,8 @@ fun JobDetailScreen(
                         .fillMaxSize()
                         .padding(paddingValues)
                         .padding(20.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -151,8 +161,6 @@ fun JobDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             Icons.Filled.LocationOn,
@@ -164,44 +172,89 @@ fun JobDetailScreen(
                         Text(job.location, style = MaterialTheme.typography.bodyMedium)
                     }
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "ROLE DETAILS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                            Text(
+                                "${job.experienceRange} • ${job.salary}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(job.description, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+
+                    if (job.tags.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "REQUIRED SKILLS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                job.tags.forEach { tag ->
+                                    AssistChip(onClick = {}, label = { Text(tag) })
+                                }
+                            }
+                        }
+                    }
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(
-                                "COMPENSATION",
+                                "YOUR SKILL MATCH",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                job.salary,
+                                "${skillMatch.matchPercent}% match",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    if (job.tags.isNotEmpty()) {
-                        Text(
-                            "SKILLS",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            job.tags.forEach { tag ->
-                                AssistChip(onClick = {}, label = { Text(tag) })
+                            if (skillMatch.matchedSkills.isNotEmpty()) {
+                                Text("Matched: ${skillMatch.matchedSkills.joinToString()}")
+                            }
+                            if (skillMatch.missingSkills.isNotEmpty()) {
+                                Text("Skills to prepare: ${skillMatch.missingSkills.joinToString()}")
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.weight(1f))
+                    if (job.interviewPrepTopics.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "INTERVIEW PREPARATION",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                            job.interviewPrepTopics.forEach { topic ->
+                                ListItem(
+                                    headlineContent = { Text(topic) },
+                                    leadingContent = { Text("•") }
+                                )
+                                HorizontalDivider()
+                            }
+                        }
+                    }
 
                     when (state.applicationStatus) {
                         is ApplicationStatus.Idle -> {

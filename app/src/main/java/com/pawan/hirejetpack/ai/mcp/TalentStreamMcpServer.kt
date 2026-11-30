@@ -145,11 +145,15 @@ class TalentStreamMcpServer(
 
             "get_applied_jobs" -> {
                 val appliedIds = applicationRepository.appliedJobIds.first()
+                val stages = applicationRepository.applicationStages.first()
                 val applied = jobRepository.getJobs().filter { it.id in appliedIds }
                 resultText = if (applied.isEmpty()) {
                     "You haven't applied to any jobs yet."
                 } else {
-                    applied.joinToString("\n") { "- [${it.id}] ${it.title} at ${it.company}" }
+                    applied.joinToString("\n") { job ->
+                        val stage = stages[job.id]?.label ?: "Submitted"
+                        "- [${job.id}] ${job.title} at ${job.company} — $stage"
+                    }
                 }
             }
 

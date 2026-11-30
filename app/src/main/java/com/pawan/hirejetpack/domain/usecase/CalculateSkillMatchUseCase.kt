@@ -21,7 +21,9 @@ class CalculateSkillMatchUseCase {
             return SkillMatchResult(matchPercent = 100, matchedSkills = emptyList(), missingSkills = emptyList())
         }
 
-        val normalizedCandidate = candidateSkills.map { it.trim().lowercase() }
+        val normalizedCandidate = candidateSkills
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
         val matched = mutableListOf<String>()
         val missing = mutableListOf<String>()
 

@@ -18,12 +18,33 @@ A modern, production-ready Android application built with **Jetpack Compose**, i
 - **Real Suspend Repository Pipeline:** `ApplyToJobUseCase` and `RoomApplicationRepository` handle application submissions as real suspend operations with status progression (`Idle` → `Submitting` → `Applied`).
 - **Retrofit-Ready Repository Abstraction:** `JobRepository` is structured as a contract interface implemented by `DefaultJobRepository`, enabling seamless swap with a remote REST API.
 - **Domain-Layer Use Cases:** Reusable single-responsibility use cases (`GetJobsUseCase`, `ToggleBookmarkUseCase`, `ApplyToJobUseCase`, `GetSavedJobsUseCase`).
+- **AI Career Copilot:** A local-first MCP client/server workflow with tool discovery, job search, skill-gap analysis, saved/applied-job lookup, and streamed responses. Optional Gemini and OpenAI providers stream over SSE.
+- **On-Device RAG Demo:** Searches job listings and curated Android/BFSI/GenAI interview notes with normalized feature-hash vectors, then shows retrieved sources in the Copilot trace.
+- **Interview Prep Job Details:** Shows role summary, experience, required skills, a candidate skill-match breakdown, and role-specific prep topics. The Nagarro Staff Engineer sample is available in the local catalog.
+- **Application Stage Tracker:** Applications and their Submitted → In Review → Interviewing → Offer stage are persisted in Room; duplicate applications do not overwrite an existing stage.
 - **Cold Start Optimization Suite:**
   - **AndroidX Splash Screen API (`androidx.core:core-splashscreen`):** Zero-latency visual startup with light/dark starting themes and smooth window transitions.
   - **Baseline Profile Installer (`androidx.profileinstaller`):** Enables ART Ahead-Of-Time (AOT) DEX compilation of Compose, Navigation, and Room runtimes, slashing startup latency by 20%–40%.
   - **Non-Blocking Flutter Engine Pre-Warming:** Defers engine initialization to `Looper.myQueue().addIdleHandler`, ensuring the UI thread remains completely unblocked during launch.
   - **Lazy DI Container:** All database and repository allocations in `AppContainer` use `by lazy` to prevent disk I/O from running during `Application.onCreate()`.
   - **R8 / ProGuard Minification:** Release builds enable code shrinking and resource optimization via `proguard-rules.pro`.
+
+---
+
+## 🤖 AI Copilot & Nagarro Interview Prep
+
+Open the **AI Copilot** destination and try prompts such as:
+
+- `Analyze my fit for Nagarro`
+- `Search MCP & GenAI jobs`
+- `Show my saved jobs`
+- `Check my application status`
+
+The default local agent works without a network connection or API key. It discovers the in-process MCP tools, executes the matching tool, retrieves relevant local RAG chunks, and streams a deterministic response into the chat. The Nagarro job detail page also provides its experience range, skill match, and curated interview topics.
+
+For live generation, open Copilot settings and select Gemini or OpenAI, then provide your own API key. Keys are held in the current ViewModel only (not written to Room or preferences), and the Gemini key is sent in a redacted HTTP header. Live model usage may incur provider charges. The RAG engine is a small on-device feature-hashing demo rather than a production embedding model/vector database.
+
+The Retrofit `JobApiService` and repository sync seam are included for backend integration; the app currently boots from its local sample job catalog because this repository does not include a configured production jobs API.
 
 ---
 

@@ -18,8 +18,8 @@ interface ApplicationDao {
     @Query("SELECT EXISTS(SELECT 1 FROM applications WHERE jobId = :jobId)")
     suspend fun isApplied(jobId: String): Boolean
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(entity: ApplicationEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(entity: ApplicationEntity): Long
 
     @Query("UPDATE applications SET stage = :stage WHERE jobId = :jobId")
     suspend fun updateStage(jobId: String, stage: String)

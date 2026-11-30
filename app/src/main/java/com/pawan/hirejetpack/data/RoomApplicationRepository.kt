@@ -3,6 +3,7 @@ package com.pawan.hirejetpack.data
 import com.pawan.hirejetpack.data.local.ApplicationDao
 import com.pawan.hirejetpack.data.local.ApplicationEntity
 import com.pawan.hirejetpack.data.local.ApplicationStage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,8 +28,16 @@ class RoomApplicationRepository(
     override suspend fun applyToJob(jobId: String): Result<Unit> {
         return try {
             delay(600.milliseconds)
-            dao.insert(ApplicationEntity(jobId = jobId, stage = ApplicationStage.SUBMITTED.name))
-            Result.success(Unit)
+            val insertedId = dao.insert(
+                ApplicationEntity(jobId = jobId, stage = ApplicationStage.SUBMITTED.name)
+            )
+            if (insertedId == -1L) {
+                Result.failure(IllegalStateException("An application already exists for this job."))
+            } else {
+                Result.success(Unit)
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

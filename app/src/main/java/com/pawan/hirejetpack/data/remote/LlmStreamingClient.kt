@@ -34,7 +34,7 @@ data class LlmConfig(
  * cold Kotlin [Flow<String>] using OkHttp Server-Sent Events (SSE).
  *
  * Supports:
- * - Google Gemini `streamGenerateContent?alt=sse`
+ * - Google Gemini `streamGenerateContent?alt=sse` with its API key sent in a header
  * - OpenAI `/v1/chat/completions` with `stream = true`
  */
 class LlmStreamingClient(
@@ -68,7 +68,7 @@ class LlmStreamingClient(
         userPrompt: String
     ): Flow<String> = flow {
         val model = config.model.ifBlank { "gemini-2.5-flash" }
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse&key=${config.apiKey}"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse"
 
         val payload = JSONObject().apply {
             put("systemInstruction", JSONObject().apply {
@@ -82,6 +82,7 @@ class LlmStreamingClient(
 
         val request = Request.Builder()
             .url(url)
+            .header("x-goog-api-key", config.apiKey)
             .post(payload.toString().toRequestBody(jsonMediaType))
             .build()
 
