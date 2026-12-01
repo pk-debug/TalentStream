@@ -2,10 +2,14 @@ package com.pawan.hirejetpack.presentation.ui.savedjobs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,17 +32,19 @@ import com.pawan.hirejetpack.presentation.ui.home.JobCard
  *
  * @param viewModel Supplies saved jobs and handles bookmark changes.
  * @param onJobClick Called with the selected job identifier to open its details.
+ * @param onCompareClick Opens the screen for comparing saved jobs.
  */
 @Composable
 fun SavedJobsScreen(
     viewModel: SavedJobsViewModel,
-    onJobClick: (String) -> Unit
+    onJobClick: (String) -> Unit,
+    onCompareClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     if (uiState.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.CircularProgressIndicator()
+            CircularProgressIndicator()
         }
     } else if (uiState.jobs.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -50,6 +56,26 @@ fun SavedJobsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onCompareClick,
+                        enabled = uiState.jobs.size >= 2,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Compare saved jobs")
+                    }
+                    Text(
+                        text = if (uiState.jobs.size >= 2) {
+                            "Choose two saved roles to compare skills, fit, and details."
+                        } else {
+                            "Save at least two jobs to compare them."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
             items(uiState.jobs, key = { it.id }) { job ->
                 JobCard(
                     job = job,
