@@ -11,9 +11,11 @@ import com.pawan.hirejetpack.presentation.rememberAppViewModelFactory
 import com.pawan.hirejetpack.presentation.state.JobDetailViewModel
 import com.pawan.hirejetpack.presentation.state.LoginViewModel
 import com.pawan.hirejetpack.presentation.ui.analytics.AnalyticsScreen
+import com.pawan.hirejetpack.presentation.ui.comparison.JobComparisonScreen
 import com.pawan.hirejetpack.presentation.ui.jobdetail.JobDetailScreen
 import com.pawan.hirejetpack.presentation.ui.login.LoginScreen
 import com.pawan.hirejetpack.presentation.ui.main.MainScreen
+import com.pawan.hirejetpack.presentation.state.SavedJobsViewModel
 
 /**
  * KEYWORD: [@Composable]
@@ -70,12 +72,26 @@ fun AppNavigation() {
                 },
                 onAnalyticsClick = {
                     navController.navigate(Screen.Analytics.route)
+                },
+                onCompareClick = {
+                    navController.navigate(Screen.JobComparison.route)
                 }
             )
         }
         composable(Screen.Analytics.route) {
             AnalyticsScreen(
                 onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.JobComparison.route) {
+            val factory = rememberAppViewModelFactory()
+            val savedJobsViewModel: SavedJobsViewModel = viewModel(factory = factory)
+            JobComparisonScreen(
+                viewModel = savedJobsViewModel,
+                onBack = { navController.popBackStack() },
+                onJobClick = { jobId ->
+                    navController.navigate(Screen.JobDetail.createRoute(jobId))
+                }
             )
         }
         composable(
