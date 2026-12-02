@@ -21,6 +21,7 @@ A sample Android application built with **Jetpack Compose**, demonstrating **Cle
 - **AI Career Copilot:** A local-first MCP client/server workflow with tool discovery, job search, skill-gap analysis, saved/applied-job lookup, and streamed responses. Optional Gemini and OpenAI providers stream over SSE.
 - **On-Device RAG Demo:** Searches job listings and curated Android/BFSI/GenAI interview notes with normalized feature-hash vectors, then shows retrieved sources in the Copilot trace.
 - **Interview Prep Job Details:** Shows role summary, experience, required skills, a candidate skill-match breakdown, and role-specific prep topics. The Nagarro Staff Engineer sample is available in the local catalog.
+- **Saved Job Comparison:** Open Compare from Saved Jobs, select up to two roles, and review their details, requirements, interview-prep topics, and skill-match breakdown side by side. The current match uses the sample skills in `UserProfile.skills`.
 - **Application Stage Tracker:** Applications and their Submitted → In Review → Interviewing → Offer stage are persisted in Room; duplicate applications do not overwrite an existing stage.
 - **Cold Start Optimization Suite:**
   - **AndroidX Splash Screen API (`androidx.core:core-splashscreen`):** Zero-latency visual startup with light/dark starting themes and smooth window transitions.
@@ -106,6 +107,7 @@ MainScreen Shell (TopAppBar with Drawer Hamburger + Bottom Navigation)
      │         └──(tap filter chips / search)                └── [Apply Now] ──▶ Applied (Persisted in Room)
      │
      ├── [Saved Jobs Tab] (reachable via bottom nav & drawer)
+     │         └── [Compare saved jobs] ──▶ Job Comparison Screen (select up to two roles)
      │
      ├── [Applications Tab] (all submitted jobs, persistent)
      │
@@ -174,6 +176,7 @@ com.pawan.hirejetpack/
 │       │   ├── AppDrawerContent.kt         # Navigation drawer panel
 │       │   └── JobCard.kt                  # Individual job listing item
 │       ├── jobdetail/JobDetailScreen.kt    # Detail view with apply button
+│       ├── comparison/JobComparisonScreen.kt # Compare saved roles and skill matches
 │       ├── copilot/AiCopilotScreen.kt      # Conversational MCP/RAG UI
 │       ├── savedjobs/SavedJobsScreen.kt    # Saved jobs list
 │       ├── applications/ApplicationsScreen.kt # Applied jobs list

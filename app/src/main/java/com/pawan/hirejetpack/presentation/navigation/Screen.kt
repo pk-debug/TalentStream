@@ -24,6 +24,8 @@ sealed class Screen(val route: String) {
     object Main : Screen("main_screen")
     /** Destination containing the embedded market analytics screen. */
     object Analytics : Screen("analytics_screen")
+    /** Destination for comparing bookmarked jobs side by side. */
+    object JobComparison : Screen("job_comparison_screen")
 
     /** Job detail destination; its route pattern accepts a job identifier. */
     object JobDetail : Screen("job_detail_screen/{jobId}") {

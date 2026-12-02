@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
  * @param onJobClick Called with a job identifier when a job is selected.
  * @param onLogout Called after the drawer's logout action.
  * @param onAnalyticsClick Called when the profile requests market analytics.
+ * @param onCompareClick Called when the user opens the saved-job comparison screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +45,8 @@ fun MainScreen(
     loginViewModel: LoginViewModel,
     onJobClick: (String) -> Unit,
     onLogout: () -> Unit,
-    onAnalyticsClick: () -> Unit
+    onAnalyticsClick: () -> Unit,
+    onCompareClick: () -> Unit
 ) {
     val factory = rememberAppViewModelFactory()
     val homeViewModel: HomeViewModel = viewModel(factory = factory)
@@ -115,7 +117,8 @@ fun MainScreen(
 
                     BottomNavItem.Saved -> SavedJobsScreen(
                         viewModel = savedJobsViewModel,
-                        onJobClick = onJobClick
+                        onJobClick = onJobClick,
+                        onCompareClick = onCompareClick
                     )
 
                     BottomNavItem.Applications -> ApplicationsScreen(
